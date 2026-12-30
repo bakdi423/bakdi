@@ -897,7 +897,7 @@
         </label>
       </div>
       <div class="cam-note" id="camHint">
-        레인 뒤에 폰을 세우고 ①②③④ 핸들을 레인 모서리에 맞추면 돼요. (레인을 옮길 때마다 화면만 다시 맞추면 돼요)
+        ①②③④ 핸들을 레인 모서리에 맞추세요. 레인을 옮기면 다시 맞추면 돼요.
       </div>
     </div>
     <div class="cam-bar" role="group" aria-label="카메라 조작">
@@ -1738,13 +1738,16 @@
     if (!pp || !homography) return null;
     const W = camCanvas.width, H = camCanvas.height;
     if (!W || !H) return null;
-    const dpr = W / Math.max(1, t.cw);
+    // warp at up to 1.5x CSS resolution (keeps the per-pixel homography pass fast on phones)
+    const devDpr = W / Math.max(1, t.cw);
+    const wdpr = Math.min(devDpr, 1.5);
     const pts = calibPts.map(p => normToScreen(t, p.x, p.y));
-    const x0 = clamp(Math.floor(Math.min(...pts.map(p => p.x)) * dpr) - 1, 0, W - 1);
-    const x1 = clamp(Math.ceil(Math.max(...pts.map(p => p.x)) * dpr) + 1, 0, W - 1);
-    const y0 = clamp(Math.floor(Math.min(...pts.map(p => p.y)) * dpr) - 1, 0, H - 1);
-    const y1 = clamp(Math.ceil(Math.max(...pts.map(p => p.y)) * dpr) + 1, 0, H - 1);
-    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    const x0 = clamp(Math.floor(Math.min(...pts.map(p => p.x))) - 1, 0, t.cw);
+    const x1 = clamp(Math.ceil(Math.max(...pts.map(p => p.x))) + 1, x0 + 1, t.cw);
+    const y0 = clamp(Math.floor(Math.min(...pts.map(p => p.y))) - 1, 0, t.ch);
+    const y1 = clamp(Math.ceil(Math.max(...pts.map(p => p.y))) + 1, y0 + 1, t.ch);
+    const cssW2 = x1 - x0, cssH2 = y1 - y0;
+    const bw = Math.max(1, Math.round(cssW2 * wdpr)), bh = Math.max(1, Math.round(cssH2 * wdpr));
     if (bw <= 2 || bh <= 2) return null;
     const c = document.createElement('canvas');
     c.width = bw; c.height = bh;
@@ -1757,10 +1760,10 @@
     const spanX = t.vw * t.scale, spanY = t.vh * t.scale;
     const maxU = 39.5, minU = 0.5;
     for (let py = 0; py < bh; py++) {
-      const ny = ((y0 + py + 0.5) / dpr - t.dy) / spanY;
+      const ny = ((y0 + (py + 0.5) / wdpr) - t.dy) / spanY;
       let o = py * bw * 4;
       for (let px = 0; px < bw; px++, o += 4) {
-        const nx = ((x0 + px + 0.5) / dpr - t.dx) / spanX;
+        const nx = ((x0 + (px + 0.5) / wdpr) - t.dx) / spanX;
         const ww = h6 * nx + h7 * ny + h8;
         if (ww <= 1e-8) continue;
         const u = (h0 * nx + h1 * ny + h2) / ww; // board 39.5 (left) .. 0.5 (right)
@@ -1782,7 +1785,7 @@
       }
     }
     cx.putImageData(out, 0, 0);
-    return { canvas: c, x0, y0 };
+    return { canvas: c, x0, y0, w: cssW2, h: cssH2 };
   }
 
   function patternWarpKey(t) {
@@ -1799,15 +1802,18 @@
       const now = performance.now();
       if (!patternWarpCache || dragIdx < 0 || now - patternWarpAt > 90) {
         const wc = buildPatternWarp(t);
-        patternWarpCache = { key, canvas: wc ? wc.canvas : null, x0: wc ? wc.x0 : 0, y0: wc ? wc.y0 : 0 };
+        patternWarpCache = wc
+          ? { key, canvas: wc.canvas, x0: wc.x0, y0: wc.y0, w: wc.w, h: wc.h }
+          : { key, canvas: null, x0: 0, y0: 0, w: 0, h: 0 };
         patternWarpAt = now;
       }
     }
     if (!patternWarpCache || !patternWarpCache.canvas) return;
+    const devDpr = camCanvas.width / Math.max(1, t.cw);
     camCtx.save();
-    camCtx.setTransform(1, 0, 0, 1, 0, 0);
+    camCtx.setTransform(devDpr, 0, 0, devDpr, 0, 0);
     camCtx.globalAlpha = 0.55 * guideAlpha;
-    camCtx.drawImage(patternWarpCache.canvas, patternWarpCache.x0, patternWarpCache.y0);
+    camCtx.drawImage(patternWarpCache.canvas, patternWarpCache.x0, patternWarpCache.y0, patternWarpCache.w, patternWarpCache.h);
     camCtx.restore();
   }
 
