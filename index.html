@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1013">
-<title>마이볼링 Live v0.2.0</title>
+<title>마이볼링 Live v0.2.1</title>
 <style>
   :root {
     --ground: #F6F7F9;
@@ -567,13 +567,67 @@
     text-align: center;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Pattern crop modal (v0.2.1) ---------- */
+  body.modal-open { overflow: hidden; }
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: rgb(6 8 10 / .72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  @media (min-width: 640px) {
+    .modal-backdrop { align-items: center; padding: 20px; }
+  }
+  .modal-sheet {
+    width: 100%; max-width: 520px; max-height: 94dvh;
+    display: flex; flex-direction: column;
+    background: var(--card); color: var(--text);
+    border-radius: 22px 22px 0 0;
+    box-shadow: var(--shadow-float);
+    overflow: hidden;
+  }
+  @media (min-width: 640px) { .modal-sheet { border-radius: 22px; } }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 16px 16px 10px;
+    flex-shrink: 0;
+  }
+  .modal-head h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .modal-body {
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 0 16px calc(18px + var(--safe-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .crop-stage {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; min-height: 120px;
+    background: #0E1013; border-radius: 14px; overflow: hidden;
+  }
+  .crop-stage canvas { display: block; touch-action: none; cursor: crosshair; }
+  .crop-readout {
+    font-size: 12.5px; line-height: 1.5; color: var(--quiet);
+    background: var(--fill); border-radius: var(--radius-part);
+    padding: 10px 12px;
+  }
+  .crop-readout strong { color: var(--text); }
+  .pattern-summary {
+    margin-top: 10px;
+    font-size: 13px; font-weight: 600; line-height: 1.45;
+    color: var(--text);
+    background: var(--fill); border-radius: var(--radius-part);
+    padding: 10px 12px;
+  }
+  .pattern-summary .sub { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: var(--quiet); }
 </style>
 </head>
 <body>
 
 <header class="topbar">
   <div class="brand">
-    <h1>🎳 마이볼링 Live<span class="version-tag">v0.2.0</span></h1>
+    <h1>🎳 마이볼링 Live<span class="version-tag">v0.2.1</span></h1>
   </div>
   <nav class="seg-tabs" aria-label="화면 전환">
     <button type="button" id="tabCamera" class="active">카메라</button>
@@ -613,6 +667,7 @@
         패턴 이미지 올리기
         <input type="file" id="patternInputCam" accept="image/*">
       </label>
+      <button type="button" class="cam-btn" id="btnGuidesCam" aria-pressed="true">📏 오일끝/31룰선</button>
     </div>
     <div class="cam-row">
       <button type="button" class="cam-btn record" id="btnRecord">● 투구 녹화 시작</button>
@@ -708,20 +763,29 @@
     <section class="card">
       <div class="card-head">
         <h2 class="card-title">레인 궤적 &amp; 오일 패턴</h2>
-        <label class="btn small file-label">
-          🛢 패턴 이미지
-          <input type="file" id="patternInput" accept="image/*">
-        </label>
+        <div class="btn-row">
+          <label class="btn small file-label">
+            🛢 패턴 이미지
+            <input type="file" id="patternInput" accept="image/*">
+          </label>
+          <button type="button" class="btn small hidden" id="btnRecropPattern">패턴 영역 다시 맞추기</button>
+        </div>
       </div>
 
       <div class="lane-wrap">
         <canvas id="laneCanvas" width="380" height="580"></canvas>
       </div>
 
+      <div class="pattern-summary hidden" id="patternSummary"></div>
+
       <div class="slider-inline" id="patternControls">
         <span>패턴 이미지 투명도</span>
         <input type="range" id="patternOpacity" min="0" max="1" step="0.05" value="0.55" aria-label="패턴 이미지 투명도">
         <button type="button" class="btn small hidden" id="btnClearPattern">제거</button>
+      </div>
+
+      <div class="btn-row" style="margin-top:10px;">
+        <button type="button" class="btn small" id="btnGuidesToggle" aria-pressed="true">📏 오일끝/31룰선 표시</button>
       </div>
 
       <div class="form-grid">
@@ -769,6 +833,45 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ============ PATTERN CROP & AUTO-DETECT MODAL (v0.2.1) ============ -->
+<div class="modal-backdrop hidden" id="patternModal" role="dialog" aria-modal="true" aria-labelledby="patternModalTitle">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2 id="patternModalTitle">오일 패턴 영역 자동 인식</h2>
+      <button type="button" class="btn small" id="btnPatternClose">닫기</button>
+    </div>
+    <div class="modal-body">
+      <div class="crop-stage" id="cropStage">
+        <canvas id="cropCanvas"></canvas>
+      </div>
+      <div class="crop-readout" id="cropReadout">이미지를 분석하는 중…</div>
+      <div class="btn-row">
+        <button type="button" class="btn small primary" id="btnAutoDetect">✨ 자동 인식 다시 실행</button>
+        <button type="button" class="btn small" id="btnCropFull">전체 영역</button>
+      </div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="patternNameInput">패턴 이름 (선택)</label>
+          <input type="text" id="patternNameInput" placeholder="예: 26 Time 4" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="patternLengthInput">오일 길이 (ft)</label>
+          <input type="number" id="patternLengthInput" min="25" max="55" step="0.5" inputmode="decimal" placeholder="예: 44">
+        </div>
+        <div class="field">
+          <label for="patternNoteInput">비율 / 용량 메모</label>
+          <input type="text" id="patternNoteInput" placeholder="예: 12.27:1 · 27.5mL" autocomplete="off">
+        </div>
+      </div>
+      <div class="crop-readout">길이·비율·용량 숫자는 오프라인 단일 파일 특성상 자동 판독(OCR)되지 않아요. 자동 인식은 레인 그래프에서 오일 끝 위치(ft)만 계산하며, 비율·용량은 직접 입력해 주세요.</div>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="btnApplyPattern" style="flex:1;">패턴 적용</button>
+        <button type="button" class="btn danger hidden" id="btnRemovePattern">저장된 패턴 제거</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -826,6 +929,16 @@
   let analysisPatternImg = null;
   let analysisPatternOpacity = 0.55;
   let rafId = null;
+
+  // Pattern auto-detect / crop modal state (v0.2.1)
+  let patternMeta = null;        // persisted under localStorage 'pattern:meta'
+  let cropSourceImg = null;      // original upload kept in memory only (never persisted)
+  let cropRect = { x: 0, y: 0, w: 1, h: 1 }; // normalized within the source image
+  let cropView = { cssW: 0, cssH: 0, dpr: 1 };
+  let cropDrag = null;
+  let analysisCache = null;      // { img, W, H, oil, tan, fill, cov }
+  let lastEstimate = null;       // { distFt, boards, maxBoardFt, coreMin, coreMax }
+  let showGuideLines = localStorage.getItem('live:showGuides') !== '0';
 
   // ===== DOM =====
   const $ = id => document.getElementById(id);
@@ -895,6 +1008,23 @@
   const patternInput = $('patternInput');
   const patternOpacityEl = $('patternOpacity');
   const btnClearPattern = $('btnClearPattern');
+  const btnRecropPattern = $('btnRecropPattern');
+  const patternSummary = $('patternSummary');
+  const btnGuidesCam = $('btnGuidesCam');
+  const btnGuidesToggle = $('btnGuidesToggle');
+  const patternModal = $('patternModal');
+  const cropStage = $('cropStage');
+  const cropCanvas = $('cropCanvas');
+  const cropCtx = cropCanvas.getContext('2d');
+  const cropReadout = $('cropReadout');
+  const btnPatternClose = $('btnPatternClose');
+  const btnAutoDetect = $('btnAutoDetect');
+  const btnCropFull = $('btnCropFull');
+  const patternNameInput = $('patternNameInput');
+  const patternLengthInput = $('patternLengthInput');
+  const patternNoteInput = $('patternNoteInput');
+  const btnApplyPattern = $('btnApplyPattern');
+  const btnRemovePattern = $('btnRemovePattern');
 
   const handRight = $('handRight');
   const handLeft = $('handLeft');
@@ -1179,10 +1309,11 @@
     const iw = patternImg.width, ih = patternImg.height;
     camCtx.save();
     camCtx.globalAlpha = alpha;
-    // quad order: foulL, foulR, pinR, pinL (around)
+    // quad order: foulL, foulR, pinL, pinR
+    // Pattern crop orientation: image left = board 39 (left), top = 60ft (pin deck), bottom = 0ft (foul line)
     const [p0, p1, p2, p3] = quad;
-    drawTriangle(patternImg, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, 0, ih, iw, ih, iw, 0);
-    drawTriangle(patternImg, p0.x, p0.y, p2.x, p2.y, p3.x, p3.y, 0, ih, iw, 0, 0, 0);
+    drawTriangle(patternImg, p0.x, p0.y, p1.x, p1.y, p3.x, p3.y, 0, ih, iw, ih, iw, 0);
+    drawTriangle(patternImg, p0.x, p0.y, p3.x, p3.y, p2.x, p2.y, 0, ih, iw, 0, 0, 0);
     camCtx.restore();
   }
 
@@ -1292,6 +1423,54 @@
       const pinPt = normToScreen(t, applyH(invHomography, 41, 60).u, applyH(invHomography, 41, 60).v);
       camCtx.fillStyle = 'rgba(255,255,255,0.9)';
       camCtx.fillText('핀데크 60ft', pinPt.x + 8, pinPt.y + 16);
+      camCtx.restore();
+    }
+
+    // Oil-end line & Rule-of-31 recommended break point (v0.2.1)
+    const guideFt = patternLengthFt();
+    if (showGuideLines && guideFt !== null && invHomography) {
+      camCtx.save();
+      drawLaneLine(t, 39.5, guideFt, 0.5, guideFt, 'rgba(56,189,248,0.95)', 2.4, [9, 6]);
+      const leftEnd = applyH(invHomography, 39.5, guideFt);
+      const ls = normToScreen(t, leftEnd.u, leftEnd.v);
+      camCtx.font = '700 12px Pretendard, system-ui, sans-serif';
+      camCtx.textAlign = 'left';
+      camCtx.textBaseline = 'middle';
+      const oilLabel = '오일 끝 ' + fmtFt(guideFt) + 'ft';
+      const lw = camCtx.measureText(oilLabel).width;
+      const lx = clamp(ls.x + 6, 16, Math.max(16, cssW - lw - 16));
+      const ly = clamp(ls.y - 14, 16, cssH - 16);
+      camCtx.fillStyle = 'rgba(8,47,73,0.82)';
+      roundRectPath(camCtx, lx - 6, ly - 10, lw + 12, 20, 10);
+      camCtx.fill();
+      camCtx.fillStyle = '#E0F2FE';
+      camCtx.fillText(oilLabel, lx, ly + 0.5);
+
+      const bpB = ruleOf31Board(guideFt);
+      const bpP = applyH(invHomography, bpB, guideFt);
+      const bs = normToScreen(t, bpP.u, bpP.v);
+      camCtx.beginPath();
+      camCtx.arc(bs.x, bs.y, 11, 0, Math.PI * 2);
+      camCtx.strokeStyle = 'rgba(251,191,36,0.98)';
+      camCtx.lineWidth = 2.6;
+      camCtx.setLineDash([4, 3]);
+      camCtx.stroke();
+      camCtx.setLineDash([]);
+      camCtx.beginPath();
+      camCtx.arc(bs.x, bs.y, 3.6, 0, Math.PI * 2);
+      camCtx.fillStyle = 'rgba(251,191,36,0.98)';
+      camCtx.fill();
+
+      const bpLabel = '권장 BP ' + fmtFt(bpB);
+      const blw = camCtx.measureText(bpLabel).width;
+      const blx = clamp(bs.x, blw / 2 + 10, Math.max(blw / 2 + 10, cssW - blw / 2 - 10));
+      const bly = clamp(bs.y - 28, 16, cssH - 16);
+      camCtx.fillStyle = 'rgba(120,53,15,0.86)';
+      roundRectPath(camCtx, blx - blw / 2 - 6, bly - 10, blw + 12, 20, 10);
+      camCtx.fill();
+      camCtx.fillStyle = '#FEF3C7';
+      camCtx.textAlign = 'center';
+      camCtx.fillText(bpLabel, blx, bly + 0.5);
       camCtx.restore();
     }
 
@@ -1413,31 +1592,647 @@
   });
 
   function syncPatternUI() {
+    if (!patternImg) patternOnCam = false;
     btnPatternToggle.textContent = patternOnCam ? '🛢 패턴 오버레이 끄기' : '🛢 레인 패턴 오버레이';
     btnPatternToggle.classList.toggle('active', patternOnCam);
   }
   btnPatternToggle.addEventListener('click', () => {
     if (!patternImg) { toast('먼저 패턴 이미지를 올려 주세요.'); return; }
     patternOnCam = !patternOnCam;
+    if (patternMeta) { patternMeta.camOn = patternOnCam; savePatternMeta(); }
     syncPatternUI();
   });
   syncPatternUI();
 
-  patternInputCam.addEventListener('change', e => {
-    const file = e.target.files && e.target.files[0];
+  // ===== Oil pattern auto-detect, crop modal & persistence (v0.2.1) =====
+  const PATTERN_META_KEY = 'pattern:meta';
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function normalizePatternMeta(m) {
+    if (!m || typeof m !== 'object') return null;
+    const meta = {
+      name: typeof m.name === 'string' ? m.name.slice(0, 48) : '',
+      note: typeof m.note === 'string' ? m.note.slice(0, 64) : '',
+      lengthFt: (typeof m.lengthFt === 'number' && isFinite(m.lengthFt)) ? clamp(m.lengthFt, 25, 55) : null,
+      img: (typeof m.img === 'string' && m.img.indexOf('data:image/') === 0) ? m.img : null,
+      boards: (Array.isArray(m.boards) && m.boards.length === 39 && m.boards.every(v => typeof v === 'number' && isFinite(v))) ? m.boards.map(v => Math.round(v * 10) / 10) : null,
+      crop: (m.crop && typeof m.crop === 'object' &&
+             ['x', 'y', 'w', 'h'].every(k => typeof m.crop[k] === 'number' && isFinite(m.crop[k]))) ?
+             { x: clamp(m.crop.x, 0, 1), y: clamp(m.crop.y, 0, 1), w: clamp(m.crop.w, 0.01, 1), h: clamp(m.crop.h, 0.01, 1) } : null,
+      camOn: !!m.camOn,
+      updatedAt: typeof m.updatedAt === 'string' ? m.updatedAt : null
+    };
+    if (!meta.img) return null;
+    return meta;
+  }
+
+  function savePatternMeta() {
+    if (!patternMeta) {
+      try { localStorage.removeItem(PATTERN_META_KEY); } catch (_) {}
+      return true;
+    }
+    try {
+      localStorage.setItem(PATTERN_META_KEY, JSON.stringify(patternMeta));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function patternLengthFt() {
+    return (patternMeta && typeof patternMeta.lengthFt === 'number' && isFinite(patternMeta.lengthFt)) ? patternMeta.lengthFt : null;
+  }
+
+  function ruleOf31Board(ft) {
+    const fromOutside = clamp(ft - 31, 1, 20);
+    return hand === 'right' ? fromOutside : 40 - fromOutside;
+  }
+
+  function fmtFt(v) {
+    return (Math.abs(v - Math.round(v)) < 0.05) ? String(Math.round(v)) : v.toFixed(1);
+  }
+
+  function updatePatternSummary() {
+    const D = patternLengthFt();
+    const has = !!(patternMeta && (patternMeta.img || patternMeta.name));
+    if (patternSummary) {
+      if (has) {
+        const parts = [patternMeta.name ? patternMeta.name : '이름 미지정'];
+        if (D !== null) parts.push('오일 끝 ' + fmtFt(D) + 'ft');
+        if (D !== null) parts.push('권장 BP ' + fmtFt(ruleOf31Board(D)) + '보드');
+        patternSummary.innerHTML =
+          '<span>' + escapeHtml(parts.join(' · ')) + '</span>' +
+          (patternMeta.note ? '<span class="sub">' + escapeHtml(patternMeta.note) + '</span>' : '');
+        patternSummary.classList.remove('hidden');
+      } else {
+        patternSummary.classList.add('hidden');
+        patternSummary.innerHTML = '';
+      }
+    }
+    if (btnClearPattern) btnClearPattern.classList.toggle('hidden', !analysisPatternImg);
+    if (btnRecropPattern) btnRecropPattern.classList.toggle('hidden', !patternMeta);
+    if (btnRemovePattern) btnRemovePattern.classList.toggle('hidden', !patternMeta);
+  }
+
+  function syncGuideLinesUI() {
+    const on = showGuideLines;
+    if (btnGuidesCam) {
+      btnGuidesCam.classList.toggle('active', on);
+      btnGuidesCam.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btnGuidesCam.textContent = on ? '📏 오일끝/31룰선 켜짐' : '📏 오일끝/31룰선 꺼짐';
+    }
+    if (btnGuidesToggle) {
+      btnGuidesToggle.classList.toggle('primary', on);
+      btnGuidesToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btnGuidesToggle.textContent = on ? '📏 오일끝/31룰선 표시: 켜짐' : '📏 오일끝/31룰선 표시: 꺼짐';
+    }
+  }
+
+  function toggleGuideLines() {
+    showGuideLines = !showGuideLines;
+    localStorage.setItem('live:showGuides', showGuideLines ? '1' : '0');
+    syncGuideLinesUI();
+    updateMetricsUI();
+    if (showGuideLines && patternLengthFt() === null) {
+      toast('패턴 이미지를 올려 오일 길이를 잡으면 오일 끝선과 31룰 BP를 그려 드려요.');
+    }
+  }
+
+  // --- Pure client-side Canvas pixel analysis (no network, no OCR engine) ---
+  function buildAnalysis(img) {
+    const MAX_DIM = 640;
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    const s = Math.min(1, MAX_DIM / Math.max(iw, ih));
+    const W = Math.max(1, Math.round(iw * s));
+    const H = Math.max(1, Math.round(ih * s));
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.imageSmoothingEnabled = true;
+    cx.drawImage(img, 0, 0, W, H);
+    const data = cx.getImageData(0, 0, W, H).data;
+    const n = W * H;
+    const oil = new Uint8Array(n);
+    const tan = new Uint8Array(n);
+    const fill = new Uint8Array(n);
+    const cov = new Uint8Array(n);
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const r = data[p], g = data[p + 1], b = data[p + 2];
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const ch = mx - mn;
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const white = lum > 228 && ch < 24;
+      const ndark = lum < 70 && ch < 28;
+      const isTan = r > b + 30 && r > 110 && g > 70;
+      const isOil = !white && !isTan && (b > r + 20 || (g > r + 12 && b > r + 10));
+      const isFill = !white && !ndark && lum < 228;
+      oil[i] = isOil ? 1 : 0;
+      tan[i] = isTan ? 1 : 0;
+      fill[i] = isFill ? 1 : 0;
+      cov[i] = (isFill && !isTan) ? 1 : 0;
+    }
+    return { img, W, H, oil, tan, fill, cov };
+  }
+
+  function smooth3(arr) {
+    const n = arr.length;
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let s = 0, c = 0;
+      if (i > 0) { s += arr[i - 1]; c++; }
+      s += arr[i]; c++;
+      if (i < n - 1) { s += arr[i + 1]; c++; }
+      out[i] = s / c;
+    }
+    return out;
+  }
+
+  // Locate the tall vertical lane-oil chart rectangle inside the sheet
+  function findLaneRect(an) {
+    const { W, H, oil, tan, fill } = an;
+    const colScore = new Float32Array(W);
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        if (oil[row + x] || tan[row + x]) colScore[x]++;
+      }
+    }
+    const cs = smooth3(colScore);
+    let maxCol = 0;
+    for (let x = 0; x < W; x++) if (cs[x] > maxCol) maxCol = cs[x];
+    if (maxCol < H * 0.08) return null;
+    const thr = maxCol * 0.45;
+    let best = null, s = -1;
+    const consider = (a, b) => {
+      let sum = 0;
+      for (let x = a; x <= b; x++) sum += colScore[x];
+      if (!best || sum > best.sum) best = { a, b, sum };
+    };
+    for (let x = 0; x < W; x++) {
+      if (cs[x] >= thr) { if (s < 0) s = x; }
+      else if (s >= 0) { consider(s, x - 1); s = -1; }
+    }
+    if (s >= 0) consider(s, W - 1);
+    if (!best) return null;
+    const cx0 = best.a, cx1 = best.b;
+    if (cx1 - cx0 + 1 < W * 0.04) return null;
+
+    const cw = cx1 - cx0 + 1;
+    const rowFrac = new Float32Array(H);
+    for (let y = 0; y < H; y++) {
+      let cnt = 0;
+      const row = y * W + cx0;
+      for (let x = 0; x < cw; x++) if (fill[row + x]) cnt++;
+      rowFrac[y] = cnt / cw;
+    }
+    const rf = smooth3(rowFrac);
+    let rBest = null, rs = -1;
+    const considerRow = (a, b) => {
+      if (!rBest || (b - a) > (rBest.b - rBest.a)) rBest = { a, b };
+    };
+    for (let y = 0; y < H; y++) {
+      if (rf[y] >= 0.5) { if (rs < 0) rs = y; }
+      else if (rs >= 0) { considerRow(rs, y - 1); rs = -1; }
+    }
+    if (rs >= 0) considerRow(rs, H - 1);
+    if (!rBest) return null;
+    const ry0 = rBest.a, ry1 = rBest.b;
+    if (ry1 - ry0 < H * 0.1) return null;
+    return { cx0, cx1, ry0, ry1 };
+  }
+
+  // Estimate oil length (ft) + board-by-board heavy-oil depth inside a crop
+  function estimatePattern(an, rect) {
+    const { W, H, oil, tan } = an;
+    const cx0 = clamp(Math.round(rect.x * W), 0, W - 2);
+    const cx1 = clamp(Math.round((rect.x + rect.w) * W) - 1, cx0 + 1, W - 1);
+    const ry0 = clamp(Math.round(rect.y * H), 0, H - 2);
+    const ry1 = clamp(Math.round((rect.y + rect.h) * H) - 1, ry0 + 1, H - 1);
+    const cw = cx1 - cx0 + 1;
+    const ch = ry1 - ry0 + 1;
+    const tanFrac = new Float32Array(ch);
+    const oilFrac = new Float32Array(ch);
+    for (let i = 0; i < ch; i++) {
+      let t = 0, o = 0;
+      const row = (ry0 + i) * W + cx0;
+      for (let x = 0; x < cw; x++) {
+        t += tan[row + x];
+        o += oil[row + x];
+      }
+      tanFrac[i] = t / cw;
+      oilFrac[i] = o / cw;
+    }
+    const tf = smooth3(tanFrac);
+    const of = smooth3(oilFrac);
+
+    // Dry wood (tan) occupies the pin-end rows above the oil end.
+    // The last tan row scanning top->bottom is the oil boundary.
+    let lastTan = -1;
+    for (let i = 0; i < ch; i++) if (tf[i] >= 0.5) lastTan = i;
+    let oilEndIdx = 0;
+    if (lastTan >= ch * 0.15) {
+      oilEndIdx = lastTan;
+    } else {
+      // No dry-wood band visible (e.g. fully oiled crop): scan bottom-up for sustained oil pixels
+      for (let i = ch - 1; i >= 2; i--) {
+        if (of[i] >= 0.15 && of[i - 1] >= 0.15 && of[i - 2] >= 0.15) { oilEndIdx = i; break; }
+      }
+    }
+    const distFt = clamp(60 * (ch - 1 - oilEndIdx) / Math.max(1, ch - 1), 0, 60);
+
+    // Board-by-board heavy-oil depth (39 boards, image left = board 39)
+    const boards = [];
+    for (let b = 0; b < 39; b++) {
+      const bx0 = cx0 + Math.floor(b * cw / 39);
+      const bx1 = Math.max(bx0 + 1, cx0 + Math.floor((b + 1) * cw / 39));
+      const sw = Math.max(1, Math.min(bx1, cx1 + 1) - bx0);
+      let top = ch - 1, gap = 0;
+      for (let i = ch - 1; i >= 0; i--) {
+        let o = 0;
+        const row = (ry0 + i) * W + bx0;
+        for (let x = 0; x < sw; x++) o += oil[row + x];
+        if (o / sw >= 0.5) { top = i; gap = 0; }
+        else { gap++; if (gap >= 3) break; }
+      }
+      boards.push(Math.round(60 * (ch - 1 - top) / Math.max(1, ch - 1) * 10) / 10);
+    }
+    let maxBoardFt = 0;
+    for (let i = 0; i < 39; i++) if (boards[i] > maxBoardFt) maxBoardFt = boards[i];
+    let coreMin = 0, coreMax = 0;
+    if (maxBoardFt > 0) {
+      let first = -1, last = -1;
+      for (let i = 0; i < 39; i++) {
+        if (boards[i] >= Math.max(1, maxBoardFt * 0.6)) { if (first < 0) first = i; last = i; }
+      }
+      if (first >= 0) { coreMin = 39 - last; coreMax = 39 - first; }
+    }
+    return { distFt, boards, maxBoardFt, coreMin, coreMax };
+  }
+
+  function layoutCropCanvas() {
+    if (!cropSourceImg) return;
+    const availW = Math.max(160, cropStage.clientWidth || 320);
+    const maxH = Math.min(Math.round(window.innerHeight * 0.5), 520);
+    const iw = cropSourceImg.naturalWidth, ih = cropSourceImg.naturalHeight;
+    const scale = Math.min(availW / iw, maxH / ih);
+    const cssW = Math.max(1, Math.round(iw * scale));
+    const cssH = Math.max(1, Math.round(ih * scale));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    cropView = { cssW, cssH, dpr };
+    cropCanvas.style.width = cssW + 'px';
+    cropCanvas.style.height = cssH + 'px';
+    cropCanvas.width = Math.round(cssW * dpr);
+    cropCanvas.height = Math.round(cssH * dpr);
+    drawCropEditor();
+  }
+
+  function drawCropEditor() {
+    if (!cropSourceImg) return;
+    const { cssW, cssH, dpr } = cropView;
+    if (!cssW || !cssH) return;
+    cropCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cropCtx.clearRect(0, 0, cssW, cssH);
+    cropCtx.drawImage(cropSourceImg, 0, 0, cssW, cssH);
+    const rx = cropRect.x * cssW, ry = cropRect.y * cssH;
+    const rw = cropRect.w * cssW, rh = cropRect.h * cssH;
+    cropCtx.fillStyle = 'rgba(6,8,10,0.6)';
+    cropCtx.fillRect(0, 0, cssW, Math.max(0, ry));
+    cropCtx.fillRect(0, ry + rh, cssW, Math.max(0, cssH - ry - rh));
+    cropCtx.fillRect(0, ry, Math.max(0, rx), rh);
+    cropCtx.fillRect(rx + rw, ry, Math.max(0, cssW - rx - rw), rh);
+
+    cropCtx.strokeStyle = '#38BDF8';
+    cropCtx.lineWidth = 2.5;
+    cropCtx.strokeRect(rx, ry, rw, rh);
+
+    cropCtx.save();
+    cropCtx.strokeStyle = 'rgba(255,255,255,0.32)';
+    cropCtx.lineWidth = 1;
+    cropCtx.setLineDash([4, 4]);
+    for (let k = 1; k <= 2; k++) {
+      const gx = rx + rw * k / 3;
+      const gy = ry + rh * k / 3;
+      cropCtx.beginPath(); cropCtx.moveTo(gx, ry); cropCtx.lineTo(gx, ry + rh); cropCtx.stroke();
+      cropCtx.beginPath(); cropCtx.moveTo(rx, gy); cropCtx.lineTo(rx + rw, gy); cropCtx.stroke();
+    }
+    cropCtx.restore();
+
+    const corners = [[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]];
+    corners.forEach((c, i) => {
+      const active = cropDrag && cropDrag.mode === 'corner' && cropDrag.corner === i;
+      cropCtx.beginPath();
+      cropCtx.arc(c[0], c[1], 13, 0, Math.PI * 2);
+      cropCtx.fillStyle = active ? '#FACC15' : 'rgba(37,99,235,0.95)';
+      cropCtx.fill();
+      cropCtx.lineWidth = 3;
+      cropCtx.strokeStyle = '#FFFFFF';
+      cropCtx.stroke();
+      cropCtx.fillStyle = '#FFFFFF';
+      cropCtx.font = '700 11px Pretendard, system-ui, sans-serif';
+      cropCtx.textAlign = 'center';
+      cropCtx.textBaseline = 'middle';
+      cropCtx.fillText(String(i + 1), c[0], c[1] + 0.5);
+    });
+
+    const badge = Math.round(rw) + ' × ' + Math.round(rh) + ' px';
+    cropCtx.font = '600 11px Pretendard, system-ui, sans-serif';
+    const bw = cropCtx.measureText(badge).width + 14;
+    const bx = clamp(rx + 4, 2, Math.max(2, cssW - bw - 2));
+    const by = clamp(ry + 4, 2, Math.max(2, cssH - 22));
+    cropCtx.fillStyle = 'rgba(8,10,13,0.72)';
+    roundRectPath(cropCtx, bx, by, bw, 18, 9);
+    cropCtx.fill();
+    cropCtx.fillStyle = '#E0F2FE';
+    cropCtx.textAlign = 'left';
+    cropCtx.fillText(badge, bx + 7, by + 9.5);
+  }
+
+  function applyEstimateToFields(overwriteLength) {
+    if (!analysisCache) return;
+    const est = estimatePattern(analysisCache, cropRect);
+    lastEstimate = est;
+    if (overwriteLength || !patternLengthInput.value) {
+      patternLengthInput.value = String(Math.round(est.distFt));
+    }
+    const boardHint = (est.maxBoardFt > 0)
+      ? ' · 진한 오일 코어 ' + est.coreMin + '~' + est.coreMax + '보드(최대 ' + fmtFt(est.maxBoardFt) + 'ft)'
+      : '';
+    cropReadout.innerHTML =
+      '<strong>자동 인식: 오일 끝 약 ' + Math.round(est.distFt) + 'ft</strong>' +
+      ' (그래프 위치 비례 환산)' + escapeHtml(boardHint) +
+      '<br>사각형이 레인 그래프와 다르면 모서리 핸들을 끌어 맞추세요. 길이는 아래에서 고쳐도 됩니다.';
+  }
+
+  function runAutoDetect() {
+    if (!cropSourceImg) return false;
+    analysisCache = buildAnalysis(cropSourceImg);
+    const rectPx = findLaneRect(analysisCache);
+    if (!rectPx) {
+      cropReadout.innerHTML = '<strong>레인 그래프를 자동으로 찾지 못했어요.</strong> 파란 오일 그래프가 보이는 부분을 사각형 핸들로 직접 맞춘 뒤 오일 길이를 입력해 주세요.';
+      return false;
+    }
+    const { W, H } = analysisCache;
+    cropRect = {
+      x: rectPx.cx0 / W,
+      y: rectPx.ry0 / H,
+      w: (rectPx.cx1 - rectPx.cx0 + 1) / W,
+      h: (rectPx.ry1 - rectPx.ry0 + 1) / H
+    };
+    applyEstimateToFields(true);
+    drawCropEditor();
+    return true;
+  }
+
+  function openPatternModal(autoDetect) {
+    if (!cropSourceImg) { toast('먼저 오일 패턴 이미지를 선택해 주세요.'); return; }
+    patternModal.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+    if (patternMeta) {
+      patternNameInput.value = patternMeta.name || '';
+      patternLengthInput.value = patternMeta.lengthFt !== null ? String(patternMeta.lengthFt) : '';
+      patternNoteInput.value = patternMeta.note || '';
+      if (patternMeta.crop) cropRect = { ...patternMeta.crop };
+    } else {
+      patternNameInput.value = '';
+      patternLengthInput.value = '';
+      patternNoteInput.value = '';
+      cropRect = { x: 0, y: 0, w: 1, h: 1 };
+    }
+    cropReadout.textContent = '이미지를 분석하는 중…';
+    btnRemovePattern.classList.toggle('hidden', !patternMeta);
+    layoutCropCanvas();
+    if (autoDetect) {
+      setTimeout(() => { runAutoDetect(); }, 30);
+    } else {
+      if (!analysisCache || analysisCache.img !== cropSourceImg) analysisCache = buildAnalysis(cropSourceImg);
+      applyEstimateToFields(false);
+      drawCropEditor();
+    }
+  }
+
+  function closePatternModal() {
+    patternModal.classList.add('hidden');
+    document.body.classList.remove('modal-open');
+    cropDrag = null;
+  }
+
+  function cropPos(e) {
+    const r = cropCanvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  cropCanvas.addEventListener('pointerdown', e => {
+    if (!cropSourceImg) return;
+    const { cssW, cssH } = cropView;
+    const pos = cropPos(e);
+    const rx = cropRect.x * cssW, ry = cropRect.y * cssH, rw = cropRect.w * cssW, rh = cropRect.h * cssH;
+    const corners = [[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]];
+    let best = -1, bestD = Infinity;
+    corners.forEach((c, i) => {
+      const d = Math.hypot(c[0] - pos.x, c[1] - pos.y);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best >= 0 && bestD <= 28) {
+      cropDrag = { mode: 'corner', corner: best, start: pos, rect: { ...cropRect } };
+    } else if (pos.x >= rx && pos.x <= rx + rw && pos.y >= ry && pos.y <= ry + rh) {
+      cropDrag = { mode: 'move', start: pos, rect: { ...cropRect } };
+    } else {
+      return;
+    }
+    cropCanvas.setPointerCapture(e.pointerId);
+    drawCropEditor();
+    e.preventDefault();
+  });
+
+  cropCanvas.addEventListener('pointermove', e => {
+    if (!cropDrag) return;
+    const { cssW, cssH } = cropView;
+    const pos = cropPos(e);
+    const dxN = (pos.x - cropDrag.start.x) / cssW;
+    const dyN = (pos.y - cropDrag.start.y) / cssH;
+    const r0 = cropDrag.rect;
+    const minW = 0.05, minH = 0.08;
+    if (cropDrag.mode === 'move') {
+      cropRect.x = clamp(r0.x + dxN, 0, Math.max(0, 1 - r0.w));
+      cropRect.y = clamp(r0.y + dyN, 0, Math.max(0, 1 - r0.h));
+      cropRect.w = r0.w; cropRect.h = r0.h;
+    } else {
+      let x0 = r0.x, y0 = r0.y, x1 = r0.x + r0.w, y1 = r0.y + r0.h;
+      const c = cropDrag.corner;
+      if (c === 0) { x0 = clamp(x0 + dxN, 0, x1 - minW); y0 = clamp(y0 + dyN, 0, y1 - minH); }
+      else if (c === 1) { x1 = clamp(x1 + dxN, x0 + minW, 1); y0 = clamp(y0 + dyN, 0, y1 - minH); }
+      else if (c === 2) { x1 = clamp(x1 + dxN, x0 + minW, 1); y1 = clamp(y1 + dyN, y0 + minH, 1); }
+      else { x0 = clamp(x0 + dxN, 0, x1 - minW); y1 = clamp(y1 + dyN, y0 + minH, 1); }
+      cropRect = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+    drawCropEditor();
+    e.preventDefault();
+  });
+
+  function endCropDrag(e) {
+    if (!cropDrag) return;
+    cropDrag = null;
+    if (e && e.pointerId !== undefined && cropCanvas.hasPointerCapture && cropCanvas.hasPointerCapture(e.pointerId)) {
+      cropCanvas.releasePointerCapture(e.pointerId);
+    }
+    drawCropEditor();
+    if (analysisCache) applyEstimateToFields(true);
+  }
+  cropCanvas.addEventListener('pointerup', endCropDrag);
+  cropCanvas.addEventListener('pointercancel', endCropDrag);
+
+  btnAutoDetect.addEventListener('click', () => {
+    if (!cropSourceImg) return;
+    cropReadout.textContent = '이미지를 분석하는 중…';
+    setTimeout(() => { runAutoDetect(); }, 20);
+  });
+  btnCropFull.addEventListener('click', () => {
+    cropRect = { x: 0, y: 0, w: 1, h: 1 };
+    drawCropEditor();
+    if (analysisCache) applyEstimateToFields(false);
+  });
+  btnPatternClose.addEventListener('click', closePatternModal);
+  patternModal.addEventListener('click', e => { if (e.target === patternModal) closePatternModal(); });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !patternModal.classList.contains('hidden')) closePatternModal();
+  });
+  window.addEventListener('resize', () => {
+    if (!patternModal.classList.contains('hidden')) { layoutCropCanvas(); drawCropEditor(); }
+  });
+
+  function loadPatternImage(meta) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = meta.img;
+    });
+  }
+
+  async function applyPatternFromCrop() {
+    if (!cropSourceImg) return;
+    const iw = cropSourceImg.naturalWidth, ih = cropSourceImg.naturalHeight;
+    const sx = cropRect.x * iw, sy = cropRect.y * ih;
+    const sw = Math.max(1, cropRect.w * iw), sh = Math.max(1, cropRect.h * ih);
+    const outW = Math.max(1, Math.min(360, Math.round(sw)));
+    const outH = Math.max(1, Math.round(outW * sh / sw));
+    const c = document.createElement('canvas');
+    c.width = outW; c.height = outH;
+    const cx = c.getContext('2d');
+    cx.fillStyle = '#FFFFFF';
+    cx.fillRect(0, 0, outW, outH);
+    cx.imageSmoothingEnabled = true;
+    cx.imageSmoothingQuality = 'high';
+    cx.drawImage(cropSourceImg, sx, sy, sw, sh, 0, 0, outW, outH);
+    let dataUrl = c.toDataURL('image/jpeg', 0.85);
+    if (dataUrl.length > 700000) dataUrl = c.toDataURL('image/jpeg', 0.68);
+
+    let lengthFt = parseFloat(patternLengthInput.value);
+    if (!isFinite(lengthFt)) lengthFt = lastEstimate ? Math.round(lastEstimate.distFt) : null;
+    if (lengthFt !== null) lengthFt = clamp(Math.round(lengthFt * 2) / 2, 25, 55);
+
+    const meta = {
+      name: patternNameInput.value.trim().slice(0, 48),
+      note: patternNoteInput.value.trim().slice(0, 64),
+      lengthFt,
+      img: dataUrl,
+      boards: lastEstimate ? lastEstimate.boards.map(v => Math.round(v * 10) / 10) : null,
+      crop: { x: cropRect.x, y: cropRect.y, w: cropRect.w, h: cropRect.h },
+      camOn: true,
+      updatedAt: new Date().toISOString()
+    };
+    const prevMeta = patternMeta;
+    patternMeta = normalizePatternMeta(meta);
+    if (!patternMeta || !savePatternMeta()) {
+      patternMeta = prevMeta;
+      toast('저장 공간이 부족해 패턴을 저장하지 못했어요. 이미지를 조금 더 좁게 잘라 다시 시도해 주세요.');
+      return;
+    }
+    const img = await loadPatternImage(patternMeta);
+    patternImg = img;
+    analysisPatternImg = img;
+    patternOnCam = true;
+    patternInputCam.value = '';
+    patternInput.value = '';
+    syncPatternUI();
+    updatePatternSummary();
+    closePatternModal();
+    updateMetricsUI();
+    const D = patternLengthFt();
+    if (D !== null) {
+      toast('패턴 적용 완료 · 오일 끝 ' + fmtFt(D) + 'ft · 권장 BP ' + fmtFt(ruleOf31Board(D)) + '보드');
+    } else {
+      toast('패턴을 적용했어요.');
+    }
+  }
+
+  function clearPattern() {
+    patternMeta = null;
+    patternImg = null;
+    analysisPatternImg = null;
+    lastEstimate = null;
+    try { localStorage.removeItem(PATTERN_META_KEY); } catch (_) {}
+    patternInput.value = '';
+    patternInputCam.value = '';
+    syncPatternUI();
+    updatePatternSummary();
+    updateMetricsUI();
+  }
+
+  btnApplyPattern.addEventListener('click', applyPatternFromCrop);
+  btnRemovePattern.addEventListener('click', () => {
+    clearPattern();
+    closePatternModal();
+    toast('저장된 오일 패턴을 지웠어요.');
+  });
+  btnGuidesCam.addEventListener('click', toggleGuideLines);
+  btnGuidesToggle.addEventListener('click', toggleGuideLines);
+
+  function handlePatternFile(file) {
     if (!file) return;
+    if (!/^image\//.test(file.type || '')) { toast('이미지 파일만 올릴 수 있어요.'); return; }
     const reader = new FileReader();
     reader.onload = ev => {
       const img = new Image();
       img.onload = () => {
-        patternImg = img;
-        patternOnCam = true;
-        syncPatternUI();
-        toast('레인 패턴 이미지를 보정된 시점 위에 올렸어요.');
+        cropSourceImg = img;
+        analysisCache = null;
+        lastEstimate = null;
+        openPatternModal(true);
       };
+      img.onerror = () => toast('이미지를 열지 못했어요. 다른 파일로 시도해 주세요.');
       img.src = ev.target.result;
     };
     reader.readAsDataURL(file);
+  }
+  patternInputCam.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    handlePatternFile(file);
+  });
+  patternInput.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    handlePatternFile(file);
+  });
+  btnRecropPattern.addEventListener('click', () => {
+    if (cropSourceImg) {
+      openPatternModal(false);
+    } else {
+      toast('원본 스크린샷을 다시 선택하면 패턴 영역을 조정할 수 있어요.');
+      patternInput.click();
+    }
   });
 
   btnCamRetry.addEventListener('click', () => {
@@ -1964,6 +2759,59 @@
     lctx.fillRect(padL - 5, padT, 5, laneH);
     lctx.fillRect(padL + laneW, padT, 5, laneH);
 
+    // Oil-end line & Rule-of-31 recommended break point (v0.2.1)
+    const guideFt = patternLengthFt();
+    if (showGuideLines && guideFt !== null) {
+      const gy = yOfFeet(clamp(guideFt, 0, 60));
+      lctx.save();
+      lctx.beginPath();
+      lctx.moveTo(padL, gy);
+      lctx.lineTo(padL + laneW, gy);
+      lctx.strokeStyle = '#38BDF8';
+      lctx.lineWidth = 2.2;
+      lctx.setLineDash([8, 5]);
+      lctx.stroke();
+      lctx.setLineDash([]);
+
+      const oilTxt = '오일 끝 ' + fmtFt(guideFt) + 'ft';
+      lctx.font = '700 10.5px Pretendard, system-ui, sans-serif';
+      lctx.textAlign = 'left';
+      lctx.textBaseline = 'middle';
+      const otw = lctx.measureText(oilTxt).width;
+      const oy = clamp(gy - 14, padT + 12, padT + laneH - 12);
+      lctx.fillStyle = 'rgba(8,47,73,0.88)';
+      roundRectPath(lctx, padL + 5, oy - 10, otw + 12, 20, 10);
+      lctx.fill();
+      lctx.fillStyle = '#E0F2FE';
+      lctx.fillText(oilTxt, padL + 11, oy + 0.5);
+
+      const bpB = ruleOf31Board(guideFt);
+      const bx = xOfBoard(clamp(bpB, 0.5, 39.5));
+      lctx.beginPath();
+      lctx.arc(bx, gy, 8.5, 0, Math.PI * 2);
+      lctx.strokeStyle = '#F59E0B';
+      lctx.lineWidth = 2.4;
+      lctx.setLineDash([4, 3]);
+      lctx.stroke();
+      lctx.setLineDash([]);
+      lctx.beginPath();
+      lctx.arc(bx, gy, 3.2, 0, Math.PI * 2);
+      lctx.fillStyle = '#F59E0B';
+      lctx.fill();
+
+      const bpTxt = '권장 BP ' + fmtFt(bpB);
+      const btw = lctx.measureText(bpTxt).width;
+      const blx = clamp(bx - btw / 2 - 6, padL + 4, padL + laneW - btw - 16);
+      const bly = clamp(gy - 30, padT + 12, padT + laneH - 12);
+      lctx.fillStyle = 'rgba(120,53,15,0.88)';
+      roundRectPath(lctx, blx, bly - 10, btw + 12, 20, 10);
+      lctx.fill();
+      lctx.fillStyle = '#FEF3C7';
+      lctx.textAlign = 'left';
+      lctx.fillText(bpTxt, blx + 6, bly + 0.5);
+      lctx.restore();
+    }
+
     const { bp, sorted } = computeMetrics();
     if (sorted.length >= 2) {
       lctx.save();
@@ -2017,32 +2865,14 @@
     });
   }
 
-  // ===== Pattern image (analysis) =====
-  patternInput.addEventListener('change', e => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const img = new Image();
-      img.onload = () => {
-        analysisPatternImg = img;
-        btnClearPattern.classList.remove('hidden');
-        drawLane();
-        toast('오일 패턴 이미지를 도면에 올렸어요.');
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
+  // ===== Pattern opacity & clear (analysis) =====
   patternOpacityEl.addEventListener('input', () => {
     analysisPatternOpacity = Number(patternOpacityEl.value);
     drawLane();
   });
   btnClearPattern.addEventListener('click', () => {
-    analysisPatternImg = null;
-    patternInput.value = '';
-    btnClearPattern.classList.add('hidden');
-    drawLane();
+    clearPattern();
+    toast('오일 패턴을 지웠어요.');
   });
 
   // ===== Hand & FPS =====
@@ -2054,12 +2884,12 @@
   handRight.addEventListener('click', () => {
     hand = 'right';
     localStorage.setItem('setting:hand', hand);
-    syncSettingsUI(); updateMetricsUI();
+    syncSettingsUI(); updateMetricsUI(); updatePatternSummary();
   });
   handLeft.addEventListener('click', () => {
     hand = 'left';
     localStorage.setItem('setting:hand', hand);
-    syncSettingsUI(); updateMetricsUI();
+    syncSettingsUI(); updateMetricsUI(); updatePatternSummary();
   });
   fpsSelect.addEventListener('change', () => {
     fps = Number(fpsSelect.value);
@@ -2144,7 +2974,7 @@
     const id = String(Date.now());
     const record = {
       id,
-      version: '0.2.0',
+      version: '0.2.1',
       createdAt: new Date().toISOString(),
       hand,
       ball: ballName.value.trim(),
@@ -2163,8 +2993,33 @@
 
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawLane);
 
+  // ===== Restore saved pattern (lane crop + metadata only; original screenshot is never stored) =====
+  (function restorePatternMeta() {
+    try {
+      const raw = localStorage.getItem(PATTERN_META_KEY);
+      if (!raw) return;
+      const m = normalizePatternMeta(JSON.parse(raw));
+      if (!m) return;
+      patternMeta = m;
+      patternOnCam = !!m.camOn;
+      if (m.crop) cropRect = { ...m.crop };
+      const img = new Image();
+      img.onload = () => {
+        patternImg = img;
+        analysisPatternImg = img;
+        syncPatternUI();
+        updatePatternSummary();
+        drawLane();
+      };
+      img.onerror = () => { updatePatternSummary(); };
+      img.src = m.img;
+    } catch (_) {}
+  })();
+
   // ===== Init =====
   syncSettingsUI();
+  syncGuideLinesUI();
+  updatePatternSummary();
   updateMetricsUI();
   renderHistory();
   sizeCamCanvas();
