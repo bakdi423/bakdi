@@ -1,0 +1,2176 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1013">
+<title>마이볼링 Live v0.2.0</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F1F3F6;
+    --fill-strong: #E7EAEE;
+    --text: #111214;
+    --quiet: #646A73;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --red: #D93025;
+    --amber: #D97706;
+    --green: #15803D;
+    --blue: #1D4ED8;
+    --line-guide: #38BDF8;
+    --radius-card: 20px;
+    --radius-part: 12px;
+    --shadow-float: 0 8px 28px rgb(0 0 0 / .14);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --fill-strong: rgb(255 255 255 / .14);
+      --text: #F4F5F7;
+      --quiet: #B0B6C2;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --red: #F87171;
+      --amber: #FBBF24;
+      --green: #4ADE80;
+      --blue: #60A5FA;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ---------- Header ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: calc(10px + var(--safe-top)) 16px 10px;
+    background: color-mix(in srgb, var(--ground) 88%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .version-tag {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--quiet);
+    background: var(--fill);
+    padding: 2px 8px;
+    border-radius: 999px;
+    vertical-align: middle;
+  }
+  .seg-tabs {
+    display: flex;
+    background: var(--fill);
+    padding: 3px;
+    border-radius: 999px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .seg-tabs button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .seg-tabs button.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  /* ---------- Camera view ---------- */
+  .camera-view {
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 58px - var(--safe-top));
+    height: calc(100dvh - 58px - var(--safe-top));
+    background: #0E1013;
+    overflow: hidden;
+  }
+  .camera-view.full {
+    height: calc(100vh - var(--safe-top));
+    height: calc(100dvh - var(--safe-top));
+  }
+  #camVideo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #0E1013;
+  }
+  #camCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  .cam-error {
+    position: absolute;
+    top: calc(14% + var(--safe-top));
+    left: 16px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 22px 20px;
+    text-align: center;
+    color: rgb(255 255 255 / .86);
+    font-size: 14px;
+    line-height: 1.6;
+    background: rgb(14 16 19 / .95);
+    border-radius: 16px;
+    z-index: 8;
+  }
+  .cam-error strong { font-size: 16px; color: #FFFFFF; }
+  .cam-error .sub { color: rgb(255 255 255 / .6); font-size: 13px; }
+
+  .rec-badge {
+    position: absolute;
+    top: calc(12px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 7px;
+    background: rgb(0 0 0 / .55);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 999px;
+    z-index: 6;
+  }
+  .rec-badge.on { display: inline-flex; }
+  .rec-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #FF4D4F;
+    animation: blink 1s steps(2, start) infinite;
+  }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  .cam-panel {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 10;
+    padding: 12px 14px calc(14px + var(--safe-bottom));
+    padding-bottom: max(14px, var(--safe-bottom));
+    background: linear-gradient(to top, rgb(6 8 10 / .92), rgb(6 8 10 / .68) 70%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: #fff;
+  }
+  .cam-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .cam-btn {
+    appearance: none;
+    border: 1px solid rgb(255 255 255 / .28);
+    background: rgb(255 255 255 / .12);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 13px;
+    border-radius: var(--radius-part);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .cam-btn:active { transform: scale(.97); }
+  .cam-btn.active {
+    background: rgb(255 255 255 / .92);
+    color: #111214;
+    border-color: transparent;
+  }
+  .cam-btn.record {
+    flex: 1;
+    min-height: 52px;
+    font-size: 15px;
+    font-weight: 700;
+    background: #E5484D;
+    border-color: transparent;
+  }
+  .cam-btn.record.recording { background: rgb(255 255 255 / .92); color: #E5484D; }
+  .cam-btn.file-label { position: relative; overflow: hidden; }
+  .cam-btn.file-label input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .cam-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgb(255 255 255 / .82);
+  }
+  .cam-slider-row input[type="range"] {
+    flex: 1;
+    accent-color: #38BDF8;
+    min-width: 0;
+  }
+  .cam-note {
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: rgb(255 255 255 / .62);
+  }
+
+  /* ---------- Analyze / History ---------- */
+  .app {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 16px calc(30px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .main-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 820px) {
+    .main-grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 18px;
+    min-width: 0;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .card-note { font-size: 13px; color: var(--quiet); line-height: 1.45; }
+
+  .hero-card {
+    background: #14181F;
+    border-radius: var(--radius-card);
+    padding: 20px;
+    color: #FFFFFF;
+  }
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .hero-label { font-size: 13px; color: rgb(255 255 255 / .78); font-weight: 500; }
+  .hero-status {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .14);
+    color: #FFFFFF;
+  }
+  .hero-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .metric-val { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: #fff; }
+  .metric-unit { font-size: 13px; font-weight: 500; color: rgb(255 255 255 / .72); margin-left: 2px; }
+  .metric-sub { margin-top: 4px; font-size: 12px; color: rgb(255 255 255 / .76); }
+  @media (max-width: 480px) {
+    .metric-val { font-size: 21px; }
+  }
+
+  .btn {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-part);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { background: var(--key); color: var(--on-key); }
+  .btn.danger { color: var(--red); }
+  .btn.small { min-height: 40px; padding: 0 12px; font-size: 13px; }
+  .btn:disabled { opacity: .42; cursor: not-allowed; transform: none; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .file-label { position: relative; overflow: hidden; }
+  .file-label input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    background: #14161A;
+    border-radius: 14px;
+    overflow: hidden;
+    touch-action: none;
+  }
+  .stage-wrap canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: none;
+  }
+  .stage-empty {
+    padding: 36px 20px;
+    text-align: center;
+    color: rgb(255 255 255 / .78);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .stage-empty strong { display: block; color: #FFFFFF; font-size: 16px; margin-bottom: 6px; }
+
+  .mode-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .mode-chip {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 6px 8px;
+    border-radius: var(--radius-part);
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .mode-chip.active { background: var(--key); color: var(--on-key); }
+  .mode-hint {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-part);
+    background: var(--fill);
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .mode-hint strong { color: var(--text); }
+
+  .scrub-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .scrub-row input[type="range"] {
+    flex: 1;
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--fill);
+    accent-color: var(--key);
+    min-width: 0;
+  }
+  .time-readout {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    min-width: 62px;
+    text-align: right;
+  }
+  .frame-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .speed-marks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .lane-wrap { width: 100%; border-radius: 14px; overflow: hidden; background: var(--fill); }
+  .lane-wrap canvas { display: block; width: 100%; height: auto; }
+  .slider-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  .slider-inline input[type="range"] { flex: 1; max-width: 180px; accent-color: var(--key); }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--quiet); }
+  .field input, .field select {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius-part);
+    outline: none;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus { box-shadow: 0 0 0 2px var(--key); }
+
+  .hand-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--fill);
+    border-radius: var(--radius-part);
+    padding: 3px;
+    gap: 3px;
+  }
+  .hand-toggle button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 38px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .hand-toggle button.active { background: var(--key); color: var(--on-key); }
+
+  .shot-list { display: flex; flex-direction: column; gap: 8px; }
+  .shot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--fill);
+    border-radius: var(--radius-part);
+  }
+  .shot-main { min-width: 0; flex: 1; cursor: pointer; }
+  .shot-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .shot-meta { margin-top: 3px; font-size: 12px; color: var(--quiet); }
+  .empty-box {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--quiet);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + var(--safe-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 999px;
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease-out, transform 160ms ease-out;
+    z-index: 90;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>🎳 마이볼링 Live<span class="version-tag">v0.2.0</span></h1>
+  </div>
+  <nav class="seg-tabs" aria-label="화면 전환">
+    <button type="button" id="tabCamera" class="active">카메라</button>
+    <button type="button" id="tabAnalyze">분석</button>
+    <button type="button" id="tabHistory">기록 (<span id="historyCount">0</span>)</button>
+  </nav>
+</header>
+
+<!-- ============ CAMERA VIEW ============ -->
+<section id="viewCamera" class="camera-view">
+  <video id="camVideo" playsinline autoplay muted></video>
+  <canvas id="camCanvas"></canvas>
+
+  <div class="rec-badge" id="recBadge"><span class="rec-dot"></span><span id="recTime">REC 0.0s</span></div>
+
+  <div class="cam-error hidden" id="camError">
+    <strong id="camErrorTitle">카메라를 시작할 수 없어요</strong>
+    <span id="camErrorMsg"></span>
+    <span class="sub" id="camErrorSub"></span>
+    <button type="button" class="cam-btn" id="btnCamRetry" style="min-width:160px;">다시 시도</button>
+  </div>
+
+  <div class="cam-panel" id="camPanel">
+    <div class="cam-row" role="group" aria-label="가이드 프리셋">
+      <button type="button" class="cam-btn" id="presetCenter">기본 중앙</button>
+      <button type="button" class="cam-btn" id="presetLeft">좌측 이동</button>
+      <button type="button" class="cam-btn" id="presetRight">우측 이동</button>
+      <button type="button" class="cam-btn" id="btnLock">🔒 가이드 잠금</button>
+    </div>
+    <div class="cam-slider-row">
+      <span>가이드 투명도</span>
+      <input type="range" id="guideOpacity" min="0.15" max="1" step="0.05" value="0.9" aria-label="가이드 투명도">
+    </div>
+    <div class="cam-row">
+      <button type="button" class="cam-btn" id="btnPatternToggle">🛢 레인 패턴 오버레이</button>
+      <label class="cam-btn file-label" id="patternLabelCam">
+        패턴 이미지 올리기
+        <input type="file" id="patternInputCam" accept="image/*">
+      </label>
+    </div>
+    <div class="cam-row">
+      <button type="button" class="cam-btn record" id="btnRecord">● 투구 녹화 시작</button>
+      <label class="cam-btn file-label">
+        📁 저장된 영상 불러오기
+        <input type="file" id="videoInputLive" accept="video/*">
+      </label>
+    </div>
+    <div class="cam-note" id="camHint">
+      레인 뒤에 폰을 세우고 ①②③④ 핸들을 끌어서 레인 모서리에 맞추세요 — 파울라인 왼쪽 → 오른쪽, 핀 왼쪽 → 오른쪽.
+      맞춘 가이드 선이 그대로 분석 화면으로 넘어갑니다. (레인을 옮길 때마다 화면만 다시 맞추면 돼요)
+    </div>
+  </div>
+</section>
+
+<!-- ============ ANALYZE / HISTORY ============ -->
+<div class="app" id="appWrap" style="padding-top:14px;">
+
+  <!-- Analyze View -->
+  <section class="hero-card hidden" id="heroCard" aria-label="현재 투구 요약">
+    <div class="hero-top">
+      <div class="hero-label">현재 투구 분석 (공식 레인 18.288m · 39보드)</div>
+      <div class="hero-status" id="heroStatus">영상 대기</div>
+    </div>
+    <div class="hero-metrics">
+      <div>
+        <div class="metric-val"><span id="statSpeed">--</span><span class="metric-unit">km/h</span></div>
+        <div class="metric-sub" id="statTimeSub">파울→핀 시간 미측정</div>
+      </div>
+      <div>
+        <div class="metric-val"><span id="statBP">--</span><span class="metric-unit">보드</span></div>
+        <div class="metric-sub" id="statBPSub">브레이크 포인트</div>
+      </div>
+      <div>
+        <div class="metric-val"><span id="statEntry">--</span><span class="metric-unit">보드</span></div>
+        <div class="metric-sub" id="statPointsSub">궤적 0점</div>
+      </div>
+    </div>
+  </section>
+
+  <main id="viewAnalyze" class="main-grid hidden">
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">투구 영상 분석</h2>
+        <div class="btn-row">
+          <label class="btn small primary file-label">
+            영상 다시 열기
+            <input type="file" id="videoInput" accept="video/*">
+          </label>
+          <a class="btn small hidden" id="btnDownload" download="mybowling-throw.webm">영상 저장</a>
+        </div>
+      </div>
+
+      <div class="stage-wrap" id="stageWrap">
+        <div class="stage-empty" id="stageEmpty">
+          <strong>분석할 영상이 없어요</strong>
+          카메라 화면에서 <b>투구 녹화</b>를 하면<br>
+          맞춰 둔 레인 기준점(4개 모서리)이 그대로 적용되어 여기에 열립니다.<br>
+          기존 영상도 <b>영상 다시 열기</b>로 분석할 수 있어요.
+        </div>
+        <canvas id="videoCanvas" class="hidden"></canvas>
+      </div>
+
+      <video id="videoEl" class="hidden" playsinline muted preload="auto"></video>
+
+      <div class="mode-bar" role="group" aria-label="작업 단계">
+        <button type="button" class="mode-chip" id="modeCalib">1. 기준점 수정<br><span id="calibCount">(4/4)</span></button>
+        <button type="button" class="mode-chip" id="modeTrack">2. 공 궤적 찍기<br><span id="trackCount">(0점)</span></button>
+        <button type="button" class="mode-chip" id="modeView">3. 확인 / 재생</button>
+      </div>
+
+      <div class="mode-hint" id="modeHint"></div>
+
+      <div id="videoControls" class="hidden">
+        <div class="scrub-row">
+          <input type="range" id="seekBar" min="0" max="1" step="0.001" value="0" aria-label="영상 위치">
+          <div class="time-readout" id="timeReadout">0.00s</div>
+        </div>
+        <div class="frame-controls">
+          <button type="button" class="btn small" id="btnPlay">▶ 재생</button>
+          <button type="button" class="btn small" id="btnPrevFrame">◀ 프레임</button>
+          <button type="button" class="btn small" id="btnNextFrame">프레임 ▶</button>
+          <button type="button" class="btn small" id="btnUndoPoint">↺ 한 점 취소</button>
+          <button type="button" class="btn small danger" id="btnResetAll">초기화</button>
+        </div>
+        <div class="speed-marks">
+          <button type="button" class="btn small" id="btnMarkStart">⏱ 파울 통과 (<span id="startTimeLabel">--</span>)</button>
+          <button type="button" class="btn small" id="btnMarkEnd">🎯 핀 접촉 (<span id="endTimeLabel">--</span>)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">레인 궤적 &amp; 오일 패턴</h2>
+        <label class="btn small file-label">
+          🛢 패턴 이미지
+          <input type="file" id="patternInput" accept="image/*">
+        </label>
+      </div>
+
+      <div class="lane-wrap">
+        <canvas id="laneCanvas" width="380" height="580"></canvas>
+      </div>
+
+      <div class="slider-inline" id="patternControls">
+        <span>패턴 이미지 투명도</span>
+        <input type="range" id="patternOpacity" min="0" max="1" step="0.05" value="0.55" aria-label="패턴 이미지 투명도">
+        <button type="button" class="btn small hidden" id="btnClearPattern">제거</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field full">
+          <label>투구 손 (브레이크 포인트 자동 판별 기준)</label>
+          <div class="hand-toggle">
+            <button type="button" id="handRight" class="active">오른손</button>
+            <button type="button" id="handLeft">왼손</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="fpsSelect">프레임 단위</label>
+          <select id="fpsSelect">
+            <option value="30">30 fps (기본)</option>
+            <option value="60">60 fps (슬로우/고속)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ballName">사용 볼</label>
+          <input type="text" id="ballName" placeholder="예: 하이로드, 피직스" autocomplete="off">
+        </div>
+        <div class="field full">
+          <label for="shotMemo">메모</label>
+          <input type="text" id="shotMemo" placeholder="예: 2게임 10번 레인, 오일 마름" autocomplete="off">
+        </div>
+        <div class="field full">
+          <button type="button" class="btn primary" id="btnSaveShot" style="width:100%;">✔ 현재 분석 기록 저장</button>
+        </div>
+      </div>
+
+      <div class="mode-hint" style="margin-top:12px;">
+        <strong>속도 계산:</strong> 파울 통과 시각과 핀 접촉 시각을 찍으면 공식 레인 길이 18.288m(60ft) 기준으로 km/h가 자동 계산됩니다.
+      </div>
+    </section>
+  </main>
+
+  <!-- History View -->
+  <section id="viewHistory" class="card hidden">
+    <div class="card-head">
+      <h2 class="card-title">저장된 투구 기록</h2>
+      <span class="card-note">항목을 누르면 도면에 다시 표시됩니다</span>
+    </div>
+    <div id="shotList" class="shot-list"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ===== Constants =====
+  const LANE_LENGTH_M = 18.288; // official 60 ft
+  const LANE_LENGTH_FT = 60;
+  const LANE_BOARDS = 39;
+  const HANDLE_HIT_R = 44; // px, thumb-friendly
+  const CALIB_LABELS = ['① 파울라인 왼쪽', '② 파울라인 오른쪽', '③ 핀 왼쪽', '④ 핀 오른쪽'];
+  const DEFAULT_CALIB = [
+    { x: 0.30, y: 0.86 }, // foul left
+    { x: 0.70, y: 0.86 }, // foul right
+    { x: 0.42, y: 0.20 }, // pin left
+    { x: 0.58, y: 0.20 }  // pin right
+  ];
+
+  // ===== State =====
+  let view = 'camera'; // camera | analyze | history
+  let hand = localStorage.getItem('setting:hand') || 'right';
+  let fps = Number(localStorage.getItem('setting:fps') || 30);
+
+  // Camera state
+  let camStream = null;
+  let camStarting = false;
+  let camRafId = null;
+  let guideLocked = localStorage.getItem('live:locked') === '1';
+  let guideAlpha = Number(localStorage.getItem('live:guideOpacity') || 0.9);
+  let patternImg = null;
+  let patternOnCam = false;
+  let tiltDeg = null;
+  let lastTiltTime = 0;
+
+  // Calibration points: normalized video coords (0..1), order [foulL, foulR, pinL, pinR]
+  let calibPts = loadCalib();
+  let dragIdx = -1;
+
+  // Recording
+  let recorder = null;
+  let recChunks = [];
+  let recStartTime = 0;
+  let recTimerId = null;
+  let recMime = '';
+  let recordedUrl = null;
+
+  // Analysis state
+  let videoLoaded = false;
+  let mode = 'calib'; // calib | track | view
+  let homography = null; // image(normalized) -> lane(board, feet)
+  let invHomography = null; // lane -> image
+  let ballPts = [];
+  let tStart = null;
+  let tEnd = null;
+  let analysisPatternImg = null;
+  let analysisPatternOpacity = 0.55;
+  let rafId = null;
+
+  // ===== DOM =====
+  const $ = id => document.getElementById(id);
+  const camVideo = $('camVideo');
+  const camCanvas = $('camCanvas');
+  const camCtx = camCanvas.getContext('2d');
+  const camError = $('camError');
+  const camErrorTitle = $('camErrorTitle');
+  const camErrorMsg = $('camErrorMsg');
+  const camErrorSub = $('camErrorSub');
+  const btnCamRetry = $('btnCamRetry');
+  const recBadge = $('recBadge');
+  const recTime = $('recTime');
+  const camPanel = $('camPanel');
+  const btnRecord = $('btnRecord');
+  const videoInputLive = $('videoInputLive');
+  const guideOpacityEl = $('guideOpacity');
+  const btnLock = $('btnLock');
+  const btnPatternToggle = $('btnPatternToggle');
+  const patternInputCam = $('patternInputCam');
+
+  const tabCamera = $('tabCamera');
+  const tabAnalyze = $('tabAnalyze');
+  const tabHistory = $('tabHistory');
+  const viewCamera = $('viewCamera');
+  const viewAnalyze = $('viewAnalyze');
+  const viewHistory = $('viewHistory');
+  const historyCount = $('historyCount');
+
+  const videoEl = $('videoEl');
+  const videoCanvas = $('videoCanvas');
+  const vctx = videoCanvas.getContext('2d');
+  const stageEmpty = $('stageEmpty');
+  const videoControls = $('videoControls');
+  const laneCanvas = $('laneCanvas');
+  const lctx = laneCanvas.getContext('2d');
+  const btnDownload = $('btnDownload');
+
+  const heroStatus = $('heroStatus');
+  const statSpeed = $('statSpeed');
+  const statTimeSub = $('statTimeSub');
+  const statBP = $('statBP');
+  const statBPSub = $('statBPSub');
+  const statEntry = $('statEntry');
+  const statPointsSub = $('statPointsSub');
+
+  const modeCalib = $('modeCalib');
+  const modeTrack = $('modeTrack');
+  const modeView = $('modeView');
+  const calibCount = $('calibCount');
+  const trackCount = $('trackCount');
+  const modeHint = $('modeHint');
+
+  const seekBar = $('seekBar');
+  const timeReadout = $('timeReadout');
+  const btnPlay = $('btnPlay');
+  const btnPrevFrame = $('btnPrevFrame');
+  const btnNextFrame = $('btnNextFrame');
+  const btnUndoPoint = $('btnUndoPoint');
+  const btnResetAll = $('btnResetAll');
+  const btnMarkStart = $('btnMarkStart');
+  const btnMarkEnd = $('btnMarkEnd');
+  const startTimeLabel = $('startTimeLabel');
+  const endTimeLabel = $('endTimeLabel');
+
+  const videoInput = $('videoInput');
+  const patternInput = $('patternInput');
+  const patternOpacityEl = $('patternOpacity');
+  const btnClearPattern = $('btnClearPattern');
+
+  const handRight = $('handRight');
+  const handLeft = $('handLeft');
+  const fpsSelect = $('fpsSelect');
+  const ballName = $('ballName');
+  const shotMemo = $('shotMemo');
+  const btnSaveShot = $('btnSaveShot');
+  const shotList = $('shotList');
+  const toastEl = $('toast');
+
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+  // ===== Homography =====
+  function solveLinear(A, b) {
+    const n = b.length;
+    const M = A.map((row, i) => [...row, b[i]]);
+    for (let col = 0; col < n; col++) {
+      let maxRow = col;
+      for (let r = col + 1; r < n; r++) {
+        if (Math.abs(M[r][col]) > Math.abs(M[maxRow][col])) maxRow = r;
+      }
+      if (Math.abs(M[maxRow][col]) < 1e-12) return null;
+      [M[col], M[maxRow]] = [M[maxRow], M[col]];
+      const pivot = M[col][col];
+      for (let j = col; j <= n; j++) M[col][j] /= pivot;
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const factor = M[r][col];
+        for (let j = col; j <= n; j++) M[r][j] -= factor * M[col][j];
+      }
+    }
+    return M.map(row => row[n]);
+  }
+
+  function homographyFromPairs(pairs) {
+    const A = [], b = [];
+    for (const p of pairs) {
+      A.push([p.x, p.y, 1, 0, 0, 0, -p.u * p.x, -p.u * p.y]); b.push(p.u);
+      A.push([0, 0, 0, p.x, p.y, 1, -p.v * p.x, -p.v * p.y]); b.push(p.v);
+    }
+    const h = solveLinear(A, b);
+    return h ? [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1] : null;
+  }
+
+  // image(normalized) -> lane(board 39.5..0.5 left->right, feet 0..60)
+  function computeHomography(pts) {
+    return homographyFromPairs([
+      { x: pts[0].x, y: pts[0].y, u: 39.5, v: 0 },
+      { x: pts[1].x, y: pts[1].y, u: 0.5,  v: 0 },
+      { x: pts[2].x, y: pts[2].y, u: 39.5, v: 60 },
+      { x: pts[3].x, y: pts[3].y, u: 0.5,  v: 60 }
+    ]);
+  }
+
+  // lane -> image (for projecting guide lines back onto the live view)
+  function computeInverseHomography(pts) {
+    return homographyFromPairs([
+      { x: 39.5, y: 0,  u: pts[0].x, v: pts[0].y },
+      { x: 0.5,  y: 0,  u: pts[1].x, v: pts[1].y },
+      { x: 39.5, y: 60, u: pts[2].x, v: pts[2].y },
+      { x: 0.5,  y: 60, u: pts[3].x, v: pts[3].y }
+    ]);
+  }
+
+  function applyH(H, x, y) {
+    const w = H[6] * x + H[7] * y + H[8];
+    if (Math.abs(w) < 1e-8) return { u: 20, v: 0 };
+    return {
+      u: (H[0] * x + H[1] * y + H[2]) / w,
+      v: (H[3] * x + H[4] * y + H[5]) / w
+    };
+  }
+
+  function laneQuadToImage(Hi, v) {
+    // v: feet value; returns both lane edges projected to image coords
+    return [
+      applyH(Hi, 39.5, v),
+      applyH(Hi, 0.5, v)
+    ];
+  }
+
+  // ===== Calibration persistence =====
+  function loadCalib() {
+    try {
+      const raw = localStorage.getItem('live:calib');
+      if (raw) {
+        const pts = JSON.parse(raw);
+        if (Array.isArray(pts) && pts.length === 4 && pts.every(p => typeof p.x === 'number' && typeof p.y === 'number')) {
+          return pts;
+        }
+      }
+    } catch (_) {}
+    return DEFAULT_CALIB.map(p => ({ ...p }));
+  }
+
+  function saveCalib() {
+    try { localStorage.setItem('live:calib', JSON.stringify(calibPts)); } catch (_) {}
+  }
+
+  function refreshHomography() {
+    homography = computeHomography(calibPts);
+    invHomography = homography ? computeInverseHomography(calibPts) : null;
+  }
+  refreshHomography();
+
+  // ===== View switching =====
+  function showView(which) {
+    view = which;
+    tabCamera.classList.toggle('active', which === 'camera');
+    tabAnalyze.classList.toggle('active', which === 'analyze');
+    tabHistory.classList.toggle('active', which === 'history');
+    viewCamera.classList.toggle('hidden', which !== 'camera');
+    viewAnalyze.classList.toggle('hidden', which !== 'analyze');
+    viewHistory.classList.toggle('hidden', which !== 'history');
+    if (which === 'camera') {
+      startCamera();
+      startCamLoop();
+    } else {
+      stopCamLoop();
+    }
+    if (which === 'history') renderHistory();
+    const heroCard = $('heroCard');
+    if (heroCard) heroCard.classList.toggle('hidden', which !== 'analyze');
+    if (which === 'analyze' && videoLoaded) {
+      setMode(mode);
+      updateMetricsUI();
+      drawAnalyzeOverlay();
+    }
+    window.scrollTo(0, 0);
+  }
+  tabCamera.addEventListener('click', () => showView('camera'));
+  tabAnalyze.addEventListener('click', () => showView('analyze'));
+  tabHistory.addEventListener('click', () => showView('history'));
+
+  // ===== Camera =====
+  function cameraUnavailableText() {
+    if (!window.isSecureContext || location.protocol === 'file:') {
+      return {
+        title: '카메라는 HTTPS에서만 동작해요',
+        msg: '이 파일을 브라우저로 직접 열면(file://) 보안 규칙 때문에 카메라가 막힙니다.',
+        sub: 'GitHub Pages 같은 HTTPS 주소로 열거나, localhost 서버에서 실행해 주세요. 그동안은 "저장된 영상 불러오기"로 분석할 수 있어요.'
+      };
+    }
+    return null;
+  }
+
+  function showCamError(title, msg, sub) {
+    camErrorTitle.textContent = title;
+    camErrorMsg.textContent = msg || '';
+    camErrorSub.textContent = sub || '';
+    camError.classList.remove('hidden');
+  }
+
+  async function startCamera() {
+    if (camStream || camStarting) return;
+    const pre = cameraUnavailableText();
+    if (pre) { showCamError(pre.title, pre.msg, pre.sub); return; }
+    camStarting = true;
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      camVideo.srcObject = camStream;
+      camVideo.muted = true;
+      await camVideo.play().catch(() => {});
+      camError.classList.add('hidden');
+      camPanel.classList.remove('hidden');
+      sizeCamCanvas();
+    } catch (err) {
+      camStream = null;
+      if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+        showCamError('카메라 권한이 거부되었어요',
+          '브라우저 설정에서 이 페이지의 카메라 권한을 허용한 뒤 다시 시도해 주세요.',
+          '주소창 왼쪽 자물쇠 → 권한 → 카메라 허용');
+      } else if (err && err.name === 'NotFoundError') {
+        showCamError('카메라를 찾을 수 없어요', '후면 카메라가 있는 기기인지 확인해 주세요.');
+      } else if (err && err.name === 'NotReadableError') {
+        showCamError('카메라가 다른 앱에서 사용 중이에요', '카메라를 쓰는 다른 앱을 닫고 다시 시도해 주세요.');
+      } else {
+        showCamError('카메라를 시작할 수 없어요', (err && err.message) ? err.message : '알 수 없는 오류');
+      }
+    } finally {
+      camStarting = false;
+    }
+  }
+
+  function stopCamLoop() {
+    if (camRafId) { cancelAnimationFrame(camRafId); camRafId = null; }
+  }
+
+  function startCamLoop() {
+    stopCamLoop();
+    const tick = () => {
+      if (view === 'camera') {
+        drawCameraOverlay();
+        camRafId = requestAnimationFrame(tick);
+      }
+    };
+    camRafId = requestAnimationFrame(tick);
+  }
+
+  // cover-fit transform between video frame and canvas (CSS px)
+  function camTransform() {
+    const vw = camVideo.videoWidth || 1280;
+    const vh = camVideo.videoHeight || 720;
+    const cw = camCanvas.clientWidth || window.innerWidth;
+    const ch = camCanvas.clientHeight || window.innerHeight;
+    const scale = Math.max(cw / vw, ch / vh);
+    const dx = (cw - vw * scale) / 2;
+    const dy = (ch - vh * scale) / 2;
+    return { vw, vh, cw, ch, scale, dx, dy };
+  }
+
+  function normToScreen(t, nx, ny) {
+    return { x: t.dx + nx * t.vw * t.scale, y: t.dy + ny * t.vh * t.scale };
+  }
+  function screenToNorm(t, sx, sy) {
+    return {
+      x: clamp((sx - t.dx) / (t.vw * t.scale), 0, 1),
+      y: clamp((sy - t.dy) / (t.vh * t.scale), 0, 1)
+    };
+  }
+
+  function sizeCamCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const w = camCanvas.clientWidth || window.innerWidth;
+    const h = camCanvas.clientHeight || window.innerHeight;
+    camCanvas.width = Math.round(w * dpr);
+    camCanvas.height = Math.round(h * dpr);
+  }
+  window.addEventListener('resize', () => { sizeCamCanvas(); sizeAnalyzeCanvas(); });
+  window.addEventListener('orientationchange', () => setTimeout(() => { sizeCamCanvas(); }, 250));
+
+  // Device leveling (optional)
+  if (window.DeviceOrientationEvent) {
+    window.addEventListener('deviceorientation', e => {
+      if (e && typeof e.gamma === 'number' && e.gamma !== null) {
+        tiltDeg = e.gamma;
+        lastTiltTime = Date.now();
+      }
+    });
+  }
+
+  // Textured quad (two triangles) for pattern overlay in perspective
+  function drawTriangle(img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
+    const ctx = camCtx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.closePath();
+    ctx.clip();
+    const denom = u0 * (v2 - v1) - u1 * v2 + u2 * v1 + (u1 - u2) * v0;
+    if (Math.abs(denom) < 1e-9) { ctx.restore(); return; }
+    const m11 = -(v0 * (x2 - x1) - v1 * x2 + v2 * x1 + (v1 - v2) * x0) / denom;
+    const m12 = (v1 * y2 + v0 * (y1 - y2) - v2 * y1 + (v2 - v1) * y0) / denom;
+    const m21 = (u0 * (x2 - x1) - u1 * x2 + u2 * x1 + (u1 - u2) * x0) / denom;
+    const m22 = -(u1 * y2 + u0 * (y1 - y2) - u2 * y1 + (u2 - u1) * y0) / denom;
+    const dx = (u0 * (v2 * x1 - v1 * x2) + v0 * (u1 * x2 - u2 * x1) + (u2 * v1 - u1 * v2) * x0) / denom;
+    const dy = (u0 * (v2 * y1 - v1 * y2) + v0 * (u1 * y2 - u2 * y1) + (u2 * v1 - u1 * v2) * y0) / denom;
+    ctx.transform(m11, m12, m21, m22, dx, dy);
+    ctx.drawImage(img, 0, 0);
+    ctx.restore();
+  }
+
+  function drawPatternOnQuad(quad, alpha) {
+    if (!patternImg) return;
+    const iw = patternImg.width, ih = patternImg.height;
+    camCtx.save();
+    camCtx.globalAlpha = alpha;
+    // quad order: foulL, foulR, pinR, pinL (around)
+    const [p0, p1, p2, p3] = quad;
+    drawTriangle(patternImg, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, 0, ih, iw, ih, iw, 0);
+    drawTriangle(patternImg, p0.x, p0.y, p2.x, p2.y, p3.x, p3.y, 0, ih, iw, 0, 0, 0);
+    camCtx.restore();
+  }
+
+  function drawLaneLine(t, u1, v1, u2, v2, style, width, dash) {
+    if (!invHomography) return;
+    const a = applyH(invHomography, u1, v1);
+    const b = applyH(invHomography, u2, v2);
+    const sa = normToScreen(t, a.u, a.v);
+    const sb = normToScreen(t, b.u, b.v);
+    camCtx.beginPath();
+    camCtx.moveTo(sa.x, sa.y);
+    camCtx.lineTo(sb.x, sb.y);
+    camCtx.strokeStyle = style;
+    camCtx.lineWidth = width;
+    if (dash) camCtx.setLineDash(dash); else camCtx.setLineDash([]);
+    camCtx.stroke();
+    camCtx.setLineDash([]);
+  }
+
+  function drawCameraOverlay() {
+    if (view !== 'camera') return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const w = camCanvas.width, h = camCanvas.height;
+    if (!w || !h) return;
+    camCtx.setTransform(1, 0, 0, 1, 0, 0);
+    camCtx.clearRect(0, 0, w, h);
+    camCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const ready = camVideo.readyState >= 2 && camVideo.videoWidth > 0;
+    if (!ready) return;
+    const t = camTransform();
+    const cssW = t.cw, cssH = t.ch;
+
+    // Perspective quad of the lane in screen coords
+    const quadScreen = calibPts.map(p => normToScreen(t, p.x, p.y));
+
+    // Pattern image overlay in perspective
+    if (patternOnCam && patternImg && invHomography) {
+      drawPatternOnQuad(quadScreen, 0.55 * guideAlpha);
+    }
+
+    camCtx.save();
+    camCtx.globalAlpha = guideAlpha;
+
+    // Outer lane boundary
+    camCtx.beginPath();
+    camCtx.moveTo(quadScreen[0].x, quadScreen[0].y);
+    camCtx.lineTo(quadScreen[1].x, quadScreen[1].y);
+    camCtx.lineTo(quadScreen[3].x, quadScreen[3].y);
+    camCtx.lineTo(quadScreen[2].x, quadScreen[2].y);
+    camCtx.closePath();
+    camCtx.strokeStyle = 'rgba(56,189,248,0.95)';
+    camCtx.lineWidth = 2.5;
+    camCtx.stroke();
+
+    // Foul line (bold) & pin deck line
+    drawLaneLine(t, 39.5, 0, 0.5, 0, 'rgba(250,250,250,0.95)', 4);
+    drawLaneLine(t, 39.5, 60, 0.5, 60, 'rgba(250,250,250,0.85)', 3);
+
+    // Board grid 5..35, center board dashed
+    for (let b = 5; b <= 35; b += 5) {
+      if (b === 20) {
+        drawLaneLine(t, b, 0, b, 60, 'rgba(250,204,21,0.95)', 2.5, [10, 8]);
+      } else {
+        drawLaneLine(t, b, 0, b, 60, 'rgba(255,255,255,0.42)', 1.4);
+      }
+    }
+
+    // Arrows line at 15 ft
+    drawLaneLine(t, 39.5, 15, 0.5, 15, 'rgba(74,222,128,0.85)', 2, [6, 6]);
+
+    // Break point zone band 35~45 ft
+    if (invHomography) {
+      const a1 = normToScreen(t, applyH(invHomography, 39.5, 35).u, applyH(invHomography, 39.5, 35).v);
+      const a2 = normToScreen(t, applyH(invHomography, 0.5, 35).u, applyH(invHomography, 0.5, 35).v);
+      const a3 = normToScreen(t, applyH(invHomography, 0.5, 45).u, applyH(invHomography, 0.5, 45).v);
+      const a4 = normToScreen(t, applyH(invHomography, 39.5, 45).u, applyH(invHomography, 39.5, 45).v);
+      camCtx.beginPath();
+      camCtx.moveTo(a1.x, a1.y); camCtx.lineTo(a2.x, a2.y);
+      camCtx.lineTo(a3.x, a3.y); camCtx.lineTo(a4.x, a4.y);
+      camCtx.closePath();
+      camCtx.fillStyle = 'rgba(239,68,68,0.16)';
+      camCtx.fill();
+      camCtx.strokeStyle = 'rgba(239,68,68,0.55)';
+      camCtx.lineWidth = 1.2;
+      camCtx.setLineDash([5, 5]);
+      camCtx.stroke();
+      camCtx.setLineDash([]);
+    }
+
+    camCtx.restore();
+
+    // Labels for distance lines
+    if (invHomography) {
+      camCtx.save();
+      camCtx.font = '600 12px Pretendard, system-ui, sans-serif';
+      camCtx.fillStyle = 'rgba(255,255,255,0.9)';
+      camCtx.textAlign = 'left';
+      const foulPt = normToScreen(t, applyH(invHomography, 41, 0).u, applyH(invHomography, 41, 0).v);
+      camCtx.fillText('파울라인 0ft', foulPt.x + 8, foulPt.y - 6);
+      const arrowPt = normToScreen(t, applyH(invHomography, 41, 15).u, applyH(invHomography, 41, 15).v);
+      camCtx.fillStyle = 'rgba(74,222,128,0.95)';
+      camCtx.fillText('화살표 15ft', arrowPt.x + 8, arrowPt.y - 6);
+      const bpPt = normToScreen(t, applyH(invHomography, 41, 40).u, applyH(invHomography, 41, 40).v);
+      camCtx.fillStyle = 'rgba(248,113,113,0.95)';
+      camCtx.fillText('브레이크 존 35~45ft', bpPt.x + 8, bpPt.y - 6);
+      const pinPt = normToScreen(t, applyH(invHomography, 41, 60).u, applyH(invHomography, 41, 60).v);
+      camCtx.fillStyle = 'rgba(255,255,255,0.9)';
+      camCtx.fillText('핀데크 60ft', pinPt.x + 8, pinPt.y + 16);
+      camCtx.restore();
+    }
+
+    // Handles (hidden while locked, still show faint)
+    const r = 15;
+    calibPts.forEach((p, idx) => {
+      const s = normToScreen(t, p.x, p.y);
+      camCtx.beginPath();
+      camCtx.arc(s.x, s.y, r, 0, Math.PI * 2);
+      camCtx.fillStyle = dragIdx === idx ? '#FACC15' : 'rgba(37,99,235,0.92)';
+      camCtx.fill();
+      camCtx.lineWidth = 3;
+      camCtx.strokeStyle = '#FFFFFF';
+      camCtx.stroke();
+      camCtx.fillStyle = '#FFFFFF';
+      camCtx.font = '700 14px Pretendard, system-ui, sans-serif';
+      camCtx.textAlign = 'center';
+      camCtx.textBaseline = 'middle';
+      camCtx.fillText(String(idx + 1), s.x, s.y + 0.5);
+    });
+
+    // Leveling indicator
+    if (tiltDeg !== null && Date.now() - lastTiltTime < 3000) {
+      const cx = cssW / 2, cy = cssH * 0.18;
+      const level = Math.abs(tiltDeg) < 2.5;
+      camCtx.save();
+      camCtx.translate(cx, cy);
+      camCtx.rotate(-tiltDeg * Math.PI / 180);
+      camCtx.beginPath();
+      camCtx.moveTo(-46, 0); camCtx.lineTo(46, 0);
+      camCtx.strokeStyle = level ? 'rgba(74,222,128,0.95)' : 'rgba(255,255,255,0.8)';
+      camCtx.lineWidth = 3;
+      camCtx.stroke();
+      camCtx.restore();
+      camCtx.save();
+      camCtx.font = '600 11px Pretendard, system-ui, sans-serif';
+      camCtx.textAlign = 'center';
+      camCtx.fillStyle = level ? 'rgba(74,222,128,0.95)' : 'rgba(255,255,255,0.7)';
+      camCtx.fillText(level ? '수평 ✓' : `기울기 ${tiltDeg.toFixed(1)}°`, cx, cy - 10);
+      camCtx.restore();
+    }
+  }
+
+  // Handle dragging on camera canvas
+  function pointerPos(e) {
+    const rect = camCanvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  camCanvas.addEventListener('pointerdown', e => {
+    if (guideLocked) return;
+    const t = camTransform();
+    const pos = pointerPos(e);
+    let best = -1, bestD = Infinity;
+    calibPts.forEach((p, idx) => {
+      const s = normToScreen(t, p.x, p.y);
+      const d = Math.hypot(s.x - pos.x, s.y - pos.y);
+      if (d < bestD) { bestD = d; best = idx; }
+    });
+    if (best >= 0 && bestD <= HANDLE_HIT_R) {
+      dragIdx = best;
+      camCanvas.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }
+  });
+
+  camCanvas.addEventListener('pointermove', e => {
+    if (dragIdx < 0) return;
+    const t = camTransform();
+    const pos = pointerPos(e);
+    const np = screenToNorm(t, pos.x, pos.y);
+    calibPts[dragIdx] = { x: np.x, y: np.y };
+    refreshHomography();
+    e.preventDefault();
+  });
+
+  function endDrag(e) {
+    if (dragIdx >= 0) {
+      dragIdx = -1;
+      saveCalib();
+      if (e && e.pointerId !== undefined && camCanvas.hasPointerCapture && camCanvas.hasPointerCapture(e.pointerId)) {
+        camCanvas.releasePointerCapture(e.pointerId);
+      }
+    }
+  }
+  camCanvas.addEventListener('pointerup', endDrag);
+  camCanvas.addEventListener('pointercancel', endDrag);
+
+  // Presets & lock & opacity
+  function shiftCalib(dx) {
+    calibPts = calibPts.map(p => ({ x: clamp(p.x + dx, 0.04, 0.96), y: p.y }));
+    refreshHomography();
+    saveCalib();
+  }
+  $('presetCenter').addEventListener('click', () => {
+    calibPts = DEFAULT_CALIB.map(p => ({ ...p }));
+    refreshHomography(); saveCalib();
+    toast('가이드를 기본 중앙 위치로 맞췄어요.');
+  });
+  $('presetLeft').addEventListener('click', () => { shiftCalib(-0.07); toast('가이드를 왼쪽으로 옮겼어요.'); });
+  $('presetRight').addEventListener('click', () => { shiftCalib(0.07); toast('가이드를 오른쪽으로 옮겼어요.'); });
+
+  function syncLockUI() {
+    btnLock.textContent = guideLocked ? '🔓 가이드 해제' : '🔒 가이드 잠금';
+    btnLock.classList.toggle('active', guideLocked);
+  }
+  btnLock.addEventListener('click', () => {
+    guideLocked = !guideLocked;
+    localStorage.setItem('live:locked', guideLocked ? '1' : '0');
+    syncLockUI();
+    toast(guideLocked ? '가이드를 잠갔어요. 핸들이 움직이지 않아요.' : '가이드 잠금을 해제했어요. 핸들을 끌어서 조정하세요.');
+  });
+  syncLockUI();
+
+  guideOpacityEl.value = String(guideAlpha);
+  guideOpacityEl.addEventListener('input', () => {
+    guideAlpha = Number(guideOpacityEl.value);
+    localStorage.setItem('live:guideOpacity', String(guideAlpha));
+  });
+
+  function syncPatternUI() {
+    btnPatternToggle.textContent = patternOnCam ? '🛢 패턴 오버레이 끄기' : '🛢 레인 패턴 오버레이';
+    btnPatternToggle.classList.toggle('active', patternOnCam);
+  }
+  btnPatternToggle.addEventListener('click', () => {
+    if (!patternImg) { toast('먼저 패턴 이미지를 올려 주세요.'); return; }
+    patternOnCam = !patternOnCam;
+    syncPatternUI();
+  });
+  syncPatternUI();
+
+  patternInputCam.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        patternImg = img;
+        patternOnCam = true;
+        syncPatternUI();
+        toast('레인 패턴 이미지를 보정된 시점 위에 올렸어요.');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  btnCamRetry.addEventListener('click', () => {
+    camError.classList.add('hidden');
+    startCamera();
+  });
+
+  // ===== Recording =====
+  function pickMime() {
+    if (!window.MediaRecorder) return '';
+    const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+    for (const c of candidates) {
+      try { if (MediaRecorder.isTypeSupported(c)) return c; } catch (_) {}
+    }
+    return '';
+  }
+
+  btnRecord.addEventListener('click', () => {
+    if (recorder && recorder.state === 'recording') {
+      recorder.stop();
+      return;
+    }
+    if (!camStream) {
+      toast('카메라가 아직 준비되지 않았어요. 잠시 후 다시 눌러 주세요.');
+      startCamera();
+      return;
+    }
+    recMime = pickMime();
+    recChunks = [];
+    try {
+      recorder = new MediaRecorder(camStream, recMime ? { mimeType: recMime, videoBitsPerSecond: 8000000 } : undefined);
+    } catch (err) {
+      toast('녹화를 시작할 수 없어요: ' + (err.message || '알 수 없는 오류'));
+      return;
+    }
+    recorder.ondataavailable = e => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+    recorder.onstop = () => {
+      clearInterval(recTimerId);
+      recBadge.classList.remove('on');
+      btnRecord.textContent = '● 투구 녹화 시작';
+      btnRecord.classList.remove('recording');
+      const blob = new Blob(recChunks, { type: recMime || 'video/webm' });
+      if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+      recordedUrl = URL.createObjectURL(blob);
+      const ext = (recMime && recMime.includes('mp4')) ? 'mp4' : 'webm';
+      btnDownload.setAttribute('download', 'mybowling-throw.' + ext);
+      btnDownload.href = recordedUrl;
+      btnDownload.classList.remove('hidden');
+      btnDownload.textContent = '⬇ 녹화 영상 저장';
+      loadAnalysisVideo(recordedUrl, '녹화한 투구를 분석 화면으로 가져왔어요. 기준점도 그대로 적용됐어요.');
+    };
+    recorder.start(250);
+    recStartTime = Date.now();
+    recBadge.classList.add('on');
+    btnRecord.textContent = '■ 녹화 종료하고 분석';
+    btnRecord.classList.add('recording');
+    recTimerId = setInterval(() => {
+      const s = (Date.now() - recStartTime) / 1000;
+      recTime.textContent = 'REC ' + s.toFixed(1) + 's';
+    }, 100);
+    toast('녹화 중… 투구가 끝나면 ■ 버튼을 누르세요.');
+  });
+
+  // ===== Analysis video =====
+  function sizeAnalyzeCanvas() {
+    if (!videoLoaded) return;
+    const ratio = videoEl.videoHeight / Math.max(1, videoEl.videoWidth);
+    videoCanvas.width = 720;
+    videoCanvas.height = Math.round(720 * ratio);
+    drawAnalyzeOverlay();
+  }
+
+  function loadAnalysisVideo(url, doneMsg) {
+    videoEl.src = url;
+    videoEl.load();
+    pendingLoadMsg = doneMsg || null;
+  }
+
+  let pendingLoadMsg = null;
+
+  videoEl.addEventListener('loadedmetadata', () => {
+    videoLoaded = true;
+    sizeAnalyzeCanvas();
+    seekBar.max = String(videoEl.duration || 1);
+    seekBar.value = '0';
+    stageEmpty.classList.add('hidden');
+    videoCanvas.classList.remove('hidden');
+    videoControls.classList.remove('hidden');
+    ballPts = [];
+    tStart = null;
+    tEnd = null;
+    refreshHomography();
+    if (calibPts.length === 4 && homography) {
+      setMode('track');
+    } else {
+      setMode('calib');
+    }
+    updateMetricsUI();
+    showView('analyze');
+    if (pendingLoadMsg) { toast(pendingLoadMsg); pendingLoadMsg = null; }
+  });
+
+  videoInputLive.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (recordedUrl) { URL.revokeObjectURL(recordedUrl); recordedUrl = null; btnDownload.classList.add('hidden'); }
+    loadAnalysisVideo(URL.createObjectURL(file), '영상을 불러왔어요. 기준점을 맞춘 뒤 궤적을 찍어 주세요.');
+  });
+
+  videoInput.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    loadAnalysisVideo(URL.createObjectURL(file), '영상을 불러왔어요. 기준점을 맞춘 뒤 궤적을 찍어 주세요.');
+  });
+
+  videoEl.addEventListener('seeked', () => {
+    timeReadout.textContent = videoEl.currentTime.toFixed(2) + 's';
+    seekBar.value = String(videoEl.currentTime);
+    drawAnalyzeOverlay();
+  });
+
+  function tickPlay() {
+    if (videoEl.paused || videoEl.ended) {
+      btnPlay.textContent = '▶ 재생';
+      return;
+    }
+    timeReadout.textContent = videoEl.currentTime.toFixed(2) + 's';
+    seekBar.value = String(videoEl.currentTime);
+    drawAnalyzeOverlay();
+    rafId = requestAnimationFrame(tickPlay);
+  }
+
+  btnPlay.addEventListener('click', () => {
+    if (!videoLoaded) return;
+    if (videoEl.paused) {
+      videoEl.play();
+      btnPlay.textContent = '❚❚ 일시정지';
+      tickPlay();
+    } else {
+      videoEl.pause();
+      cancelAnimationFrame(rafId);
+      btnPlay.textContent = '▶ 재생';
+    }
+  });
+
+  seekBar.addEventListener('input', () => {
+    if (!videoLoaded) return;
+    videoEl.currentTime = Number(seekBar.value);
+  });
+
+  btnPrevFrame.addEventListener('click', () => {
+    if (!videoLoaded) return;
+    videoEl.pause();
+    videoEl.currentTime = Math.max(0, videoEl.currentTime - 1 / fps);
+  });
+
+  btnNextFrame.addEventListener('click', () => {
+    if (!videoLoaded) return;
+    videoEl.pause();
+    videoEl.currentTime = Math.min(videoEl.duration || 0, videoEl.currentTime + 1 / fps);
+  });
+
+  btnMarkStart.addEventListener('click', () => {
+    if (!videoLoaded) return;
+    tStart = videoEl.currentTime;
+    toast('파울 통과: ' + tStart.toFixed(2) + '초');
+    updateMetricsUI();
+  });
+
+  btnMarkEnd.addEventListener('click', () => {
+    if (!videoLoaded) return;
+    tEnd = videoEl.currentTime;
+    toast('핀 접촉: ' + tEnd.toFixed(2) + '초');
+    updateMetricsUI();
+  });
+
+  // ===== Modes =====
+  function setMode(next) {
+    mode = next;
+    modeCalib.classList.toggle('active', mode === 'calib');
+    modeTrack.classList.toggle('active', mode === 'track');
+    modeView.classList.toggle('active', mode === 'view');
+
+    if (mode === 'calib') {
+      modeHint.innerHTML = '<strong>1단계:</strong> 화면의 ①~④ 핸들을 끌어서 레인 모서리에 정확히 맞춰 주세요 — ①파울라인 왼쪽 → ②파울라인 오른쪽 → ③핀 왼쪽 → ④핀 오른쪽. (카메라 화면에서 맞춘 위치가 그대로 적용되어 있어요)';
+    } else if (mode === 'track') {
+      if (!homography) {
+        modeHint.innerHTML = '<strong>먼저 기준점이 필요해요:</strong> 1단계에서 4개 모서리를 맞춰야 실제 보드 번호로 변환됩니다.';
+      } else {
+        modeHint.innerHTML = '<strong>2단계:</strong> 프레임을 옮겨 가며 <b>공 바닥 중심</b>을 화면에서 콕 찍어 주세요. (파울라인 → 화살표 → 브레이크 → 핀 근처까지 4~8점)';
+      }
+    } else {
+      modeHint.innerHTML = '<strong>확인 모드:</strong> 영상을 재생하거나 슬라이더로 움직이며 파울 통과 시각과 핀 접촉 시각을 찍어 구속(km/h)을 계산하세요.';
+    }
+    drawAnalyzeOverlay();
+  }
+  modeCalib.addEventListener('click', () => setMode('calib'));
+  modeTrack.addEventListener('click', () => setMode('track'));
+  modeView.addEventListener('click', () => setMode('view'));
+
+  // ===== Analysis canvas interaction =====
+  function canvasNorm(e) {
+    const rect = videoCanvas.getBoundingClientRect();
+    return {
+      x: clamp((e.clientX - rect.left) / rect.width, 0, 1),
+      y: clamp((e.clientY - rect.top) / rect.height, 0, 1)
+    };
+  }
+
+  let aDragIdx = -1;
+
+  videoCanvas.addEventListener('pointerdown', e => {
+    if (!videoLoaded || mode !== 'calib') return;
+    const rect = videoCanvas.getBoundingClientRect();
+    const pos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    let best = -1, bestD = Infinity;
+    calibPts.forEach((p, idx) => {
+      const sx = p.x * rect.width, sy = p.y * rect.height;
+      const d = Math.hypot(sx - pos.x, sy - pos.y);
+      if (d < bestD) { bestD = d; best = idx; }
+    });
+    if (best >= 0 && bestD <= HANDLE_HIT_R) {
+      aDragIdx = best;
+      videoCanvas.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }
+  });
+
+  videoCanvas.addEventListener('pointermove', e => {
+    if (aDragIdx < 0) return;
+    const np = canvasNorm(e);
+    calibPts[aDragIdx] = { x: np.x, y: np.y };
+    refreshHomography();
+    saveCalib();
+    updateMetricsUI();
+    drawAnalyzeOverlay();
+    e.preventDefault();
+  });
+
+  function endADrag(e) {
+    if (aDragIdx >= 0) {
+      aDragIdx = -1;
+      if (e && e.pointerId !== undefined && videoCanvas.hasPointerCapture && videoCanvas.hasPointerCapture(e.pointerId)) {
+        videoCanvas.releasePointerCapture(e.pointerId);
+      }
+    }
+  }
+  videoCanvas.addEventListener('pointerup', endADrag);
+  videoCanvas.addEventListener('pointercancel', endADrag);
+
+  videoCanvas.addEventListener('click', e => {
+    if (!videoLoaded || mode !== 'track') return;
+    if (!homography) {
+      toast('먼저 1단계에서 기준점 4곳을 맞춰 주세요.');
+      setMode('calib');
+      return;
+    }
+    const n = canvasNorm(e);
+    const mapped = applyH(homography, n.x, n.y);
+    ballPts.push({
+      imgX: n.x,
+      imgY: n.y,
+      board: clamp(mapped.u, 0.5, 39.5),
+      feet: clamp(mapped.v, 0, 60),
+      time: videoEl.currentTime
+    });
+    updateMetricsUI();
+    drawAnalyzeOverlay();
+  });
+
+  btnUndoPoint.addEventListener('click', () => {
+    if (ballPts.length > 0) {
+      ballPts.pop();
+    } else {
+      toast('취소할 점이 없어요. 기준점은 1단계에서 핸들을 직접 끌어서 조정하세요.');
+      return;
+    }
+    updateMetricsUI();
+    drawAnalyzeOverlay();
+  });
+
+  btnResetAll.addEventListener('click', () => {
+    ballPts = [];
+    tStart = null;
+    tEnd = null;
+    updateMetricsUI();
+    drawAnalyzeOverlay();
+    toast('궤적과 측정 시각을 초기화했어요. (기준점은 유지)');
+  });
+
+  // ===== Metrics =====
+  function computeMetrics() {
+    let speedKmh = null;
+    let dt = null;
+    if (tStart !== null && tEnd !== null && tEnd > tStart) {
+      dt = tEnd - tStart;
+      speedKmh = (LANE_LENGTH_M / dt) * 3.6;
+    }
+    const sorted = [...ballPts].sort((a, b) => a.feet - b.feet);
+    let bp = null;
+    let entry = null;
+    if (sorted.length >= 2) {
+      const candidates = sorted.filter(p => p.feet >= 12 && p.feet <= 56);
+      const pool = candidates.length >= 1 ? candidates : sorted;
+      bp = pool.reduce((best, p) => {
+        if (hand === 'right') return p.board < best.board ? p : best;
+        return p.board > best.board ? p : best;
+      }, pool[0]);
+      entry = sorted[sorted.length - 1];
+    } else if (sorted.length === 1) {
+      entry = sorted[0];
+    }
+    return { speedKmh, dt, bp, entry, sorted };
+  }
+
+  function updateMetricsUI() {
+    const { speedKmh, dt, bp, entry } = computeMetrics();
+    calibCount.textContent = '(' + calibPts.length + '/4)';
+    trackCount.textContent = '(' + ballPts.length + '점)';
+
+    startTimeLabel.textContent = tStart !== null ? tStart.toFixed(2) + 's' : '--';
+    endTimeLabel.textContent = tEnd !== null ? tEnd.toFixed(2) + 's' : '--';
+
+    if (statSpeed) {
+      if (speedKmh !== null) {
+        statSpeed.textContent = speedKmh.toFixed(1);
+        statTimeSub.textContent = dt.toFixed(2) + '초 소요';
+      } else {
+        statSpeed.textContent = '--';
+        statTimeSub.textContent = '파울→핀 시간 미측정';
+      }
+      if (bp) {
+        statBP.textContent = bp.board.toFixed(1);
+        statBPSub.textContent = '약 ' + bp.feet.toFixed(1) + 'ft 지점';
+      } else {
+        statBP.textContent = '--';
+        statBPSub.textContent = '브레이크 포인트';
+      }
+      if (entry) {
+        statEntry.textContent = entry.board.toFixed(1);
+        statPointsSub.textContent = '마지막 ' + entry.feet.toFixed(0) + 'ft · ' + ballPts.length + '점';
+      } else {
+        statEntry.textContent = '--';
+        statPointsSub.textContent = '궤적 ' + ballPts.length + '점';
+      }
+      if (videoLoaded) {
+        heroStatus.textContent = (calibPts.length === 4 && ballPts.length >= 2) ? '분석 완료' : '작업 중';
+      } else {
+        heroStatus.textContent = '영상 대기';
+      }
+    }
+    drawLane();
+  }
+
+  // ===== Analysis overlay drawing =====
+  function drawAnalyzeOverlay() {
+    if (!videoLoaded) return;
+    const w = videoCanvas.width, h = videoCanvas.height;
+    if (!w || !h) return;
+    vctx.clearRect(0, 0, w, h);
+    try { vctx.drawImage(videoEl, 0, 0, w, h); } catch (_) {}
+
+    // Calibration quad + handles
+    if (calibPts.length === 4) {
+      const order = [0, 1, 3, 2, 0];
+      vctx.beginPath();
+      order.forEach((idx, k) => {
+        const p = calibPts[idx];
+        if (k === 0) vctx.moveTo(p.x * w, p.y * h);
+        else vctx.lineTo(p.x * w, p.y * h);
+      });
+      vctx.strokeStyle = 'rgba(96,165,250,0.9)';
+      vctx.lineWidth = 2.5;
+      vctx.setLineDash([6, 5]);
+      vctx.stroke();
+      vctx.setLineDash([]);
+    }
+    if (mode === 'calib') {
+      calibPts.forEach((p, idx) => {
+        const px = p.x * w, py = p.y * h;
+        const r = 14;
+        vctx.beginPath();
+        vctx.arc(px, py, r, 0, Math.PI * 2);
+        vctx.fillStyle = aDragIdx === idx ? '#FACC15' : '#2563EB';
+        vctx.fill();
+        vctx.lineWidth = 2.5;
+        vctx.strokeStyle = '#FFFFFF';
+        vctx.stroke();
+        vctx.fillStyle = '#FFFFFF';
+        vctx.font = '700 13px Pretendard, sans-serif';
+        vctx.textAlign = 'center';
+        vctx.textBaseline = 'middle';
+        vctx.fillText(String(idx + 1), px, py + 0.5);
+      });
+    }
+
+    // Trajectory
+    if (ballPts.length > 0) {
+      const sorted = [...ballPts].sort((a, b) => a.feet - b.feet);
+      vctx.save();
+      vctx.beginPath();
+      sorted.forEach((p, idx) => {
+        if (idx === 0) vctx.moveTo(p.imgX * w, p.imgY * h);
+        else vctx.lineTo(p.imgX * w, p.imgY * h);
+      });
+      vctx.strokeStyle = '#FACC15';
+      vctx.lineWidth = 3.5;
+      vctx.lineJoin = 'round';
+      vctx.lineCap = 'round';
+      vctx.stroke();
+
+      const { bp } = computeMetrics();
+      sorted.forEach(p => {
+        const isBP = bp && bp === p;
+        const r = isBP ? 9 : 5.5;
+        vctx.beginPath();
+        vctx.arc(p.imgX * w, p.imgY * h, r, 0, Math.PI * 2);
+        vctx.fillStyle = isBP ? '#EF4444' : '#FACC15';
+        vctx.fill();
+        vctx.lineWidth = 2;
+        vctx.strokeStyle = '#111214';
+        vctx.stroke();
+      });
+      vctx.restore();
+    }
+  }
+
+  // ===== Top-down lane diagram =====
+  function drawLane() {
+    const W = laneCanvas.width, H = laneCanvas.height;
+    const padL = 42, padR = 26, padT = 36, padB = 38;
+    const laneW = W - padL - padR, laneH = H - padT - padB;
+
+    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    lctx.clearRect(0, 0, W, H);
+    lctx.fillStyle = isDark ? '#14161B' : '#EAECEF';
+    lctx.fillRect(0, 0, W, H);
+
+    const xOfBoard = b => padL + ((39.5 - b) / 39) * laneW;
+    const yOfFeet = f => padT + ((60 - f) / 60) * laneH;
+
+    const wood = lctx.createLinearGradient(0, padT, 0, padT + laneH);
+    wood.addColorStop(0, isDark ? '#3F3424' : '#E7CDA4');
+    wood.addColorStop(1, isDark ? '#31281B' : '#D5B27C');
+    lctx.fillStyle = wood;
+    lctx.fillRect(padL, padT, laneW, laneH);
+
+    if (analysisPatternImg) {
+      lctx.save();
+      lctx.globalAlpha = analysisPatternOpacity;
+      lctx.drawImage(analysisPatternImg, padL, padT, laneW, laneH);
+      lctx.restore();
+    }
+
+    for (let b = 5; b <= 35; b += 5) {
+      const x = xOfBoard(b);
+      lctx.beginPath();
+      lctx.moveTo(x, padT);
+      lctx.lineTo(x, padT + laneH);
+      lctx.strokeStyle = b === 20
+        ? (isDark ? 'rgba(255,255,255,0.28)' : 'rgba(17,18,20,0.22)')
+        : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(17,18,20,0.1)');
+      lctx.lineWidth = b === 20 ? 1.4 : 1;
+      lctx.stroke();
+      lctx.fillStyle = isDark ? 'rgba(255,255,255,0.68)' : 'rgba(17,18,20,0.65)';
+      lctx.font = '600 10px Pretendard, sans-serif';
+      lctx.textAlign = 'center';
+      lctx.fillText(String(b), x, padT + laneH + 16);
+    }
+
+    [15, 30, 40, 45, 60].forEach(f => {
+      const y = yOfFeet(f);
+      lctx.beginPath();
+      lctx.moveTo(padL, y);
+      lctx.lineTo(padL + laneW, y);
+      lctx.strokeStyle = f === 15
+        ? (isDark ? 'rgba(255,255,255,0.34)' : 'rgba(17,18,20,0.28)')
+        : (isDark ? 'rgba(255,255,255,0.16)' : 'rgba(17,18,20,0.14)');
+      lctx.setLineDash(f === 15 ? [] : [4, 4]);
+      lctx.stroke();
+      lctx.setLineDash([]);
+      lctx.fillStyle = isDark ? 'rgba(255,255,255,0.7)' : 'rgba(17,18,20,0.68)';
+      lctx.font = '600 10px Pretendard, sans-serif';
+      lctx.textAlign = 'right';
+      lctx.textBaseline = 'middle';
+      lctx.fillText(f + 'ft', padL - 6, y);
+    });
+
+    lctx.fillStyle = isDark ? '#F4F5F7' : '#111214';
+    lctx.font = '700 11px Pretendard, sans-serif';
+    lctx.textAlign = 'center';
+    lctx.fillText('파울라인 (0ft)', padL + laneW / 2, padT + laneH + 31);
+
+    [5, 10, 15, 20, 25, 30, 35].forEach(b => {
+      const x = xOfBoard(b);
+      const y = yOfFeet(15);
+      lctx.beginPath();
+      lctx.moveTo(x, y - 7);
+      lctx.lineTo(x - 4, y + 4);
+      lctx.lineTo(x + 4, y + 4);
+      lctx.closePath();
+      lctx.fillStyle = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(17,18,20,0.45)';
+      lctx.fill();
+    });
+
+    const pinCoords = [
+      [20, 60],
+      [25, 62.5], [15, 62.5],
+      [30, 65], [20, 65], [10, 65]
+    ];
+    pinCoords.forEach(([b, f]) => {
+      const x = xOfBoard(b);
+      const y = padT - (f - 60) * 3.8;
+      lctx.beginPath();
+      lctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      lctx.fillStyle = '#FFFFFF';
+      lctx.fill();
+      lctx.lineWidth = 1.2;
+      lctx.strokeStyle = '#111214';
+      lctx.stroke();
+    });
+
+    lctx.fillStyle = isDark ? '#0B0C0F' : '#8D939E';
+    lctx.fillRect(padL - 5, padT, 5, laneH);
+    lctx.fillRect(padL + laneW, padT, 5, laneH);
+
+    const { bp, sorted } = computeMetrics();
+    if (sorted.length >= 2) {
+      lctx.save();
+      lctx.beginPath();
+      sorted.forEach((p, idx) => {
+        const x = xOfBoard(clamp(p.board, 0.5, 39.5));
+        const y = yOfFeet(clamp(p.feet, 0, 60));
+        if (idx === 0) lctx.moveTo(x, y);
+        else {
+          const prev = sorted[idx - 1];
+          const px = xOfBoard(clamp(prev.board, 0.5, 39.5));
+          const py = yOfFeet(clamp(prev.feet, 0, 60));
+          lctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+        }
+      });
+      const last = sorted[sorted.length - 1];
+      lctx.lineTo(xOfBoard(clamp(last.board, 0.5, 39.5)), yOfFeet(clamp(last.feet, 0, 60)));
+      lctx.strokeStyle = '#2563EB';
+      lctx.lineWidth = 4;
+      lctx.lineCap = 'round';
+      lctx.lineJoin = 'round';
+      lctx.stroke();
+      lctx.restore();
+    }
+
+    sorted.forEach(p => {
+      const x = xOfBoard(clamp(p.board, 0.5, 39.5));
+      const y = yOfFeet(clamp(p.feet, 0, 60));
+      const isBP = bp && bp === p;
+      lctx.beginPath();
+      lctx.arc(x, y, isBP ? 7.5 : 4.5, 0, Math.PI * 2);
+      lctx.fillStyle = isBP ? '#EF4444' : '#FACC15';
+      lctx.fill();
+      lctx.lineWidth = 1.8;
+      lctx.strokeStyle = '#111214';
+      lctx.stroke();
+      if (isBP && lctx.roundRect) {
+        const label = 'BP ' + p.board.toFixed(1) + '보드 / ' + p.feet.toFixed(0) + 'ft';
+        const lx = clamp(x, padL + 64, padL + laneW - 64);
+        const ly = Math.max(padT + 18, y - 18);
+        lctx.fillStyle = '#EF4444';
+        lctx.beginPath();
+        lctx.roundRect(lx - 58, ly - 10, 116, 20, 10);
+        lctx.fill();
+        lctx.fillStyle = '#FFFFFF';
+        lctx.font = '700 10px Pretendard, sans-serif';
+        lctx.textAlign = 'center';
+        lctx.textBaseline = 'middle';
+        lctx.fillText(label, lx, ly + 0.5);
+      }
+    });
+  }
+
+  // ===== Pattern image (analysis) =====
+  patternInput.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        analysisPatternImg = img;
+        btnClearPattern.classList.remove('hidden');
+        drawLane();
+        toast('오일 패턴 이미지를 도면에 올렸어요.');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  patternOpacityEl.addEventListener('input', () => {
+    analysisPatternOpacity = Number(patternOpacityEl.value);
+    drawLane();
+  });
+  btnClearPattern.addEventListener('click', () => {
+    analysisPatternImg = null;
+    patternInput.value = '';
+    btnClearPattern.classList.add('hidden');
+    drawLane();
+  });
+
+  // ===== Hand & FPS =====
+  function syncSettingsUI() {
+    handRight.classList.toggle('active', hand === 'right');
+    handLeft.classList.toggle('active', hand === 'left');
+    fpsSelect.value = String(fps);
+  }
+  handRight.addEventListener('click', () => {
+    hand = 'right';
+    localStorage.setItem('setting:hand', hand);
+    syncSettingsUI(); updateMetricsUI();
+  });
+  handLeft.addEventListener('click', () => {
+    hand = 'left';
+    localStorage.setItem('setting:hand', hand);
+    syncSettingsUI(); updateMetricsUI();
+  });
+  fpsSelect.addEventListener('change', () => {
+    fps = Number(fpsSelect.value);
+    localStorage.setItem('setting:fps', String(fps));
+  });
+
+  // ===== Download recorded video =====
+  btnDownload.addEventListener('click', () => {
+    if (!recordedUrl) {
+      toast('저장할 녹화 영상이 없어요. 카메라에서 녹화한 뒤 사용할 수 있어요.');
+      return;
+    }
+    btnDownload.href = recordedUrl;
+  });
+
+  // ===== History =====
+  function getAllShots() {
+    const shots = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('shot:')) {
+        try { shots.push(JSON.parse(localStorage.getItem(k))); } catch (_) {}
+      }
+    }
+    return shots.sort((a, b) => (b.id || '').localeCompare(a.id || ''));
+  }
+
+  function renderHistory() {
+    const shots = getAllShots();
+    historyCount.textContent = String(shots.length);
+    if (shots.length === 0) {
+      shotList.innerHTML = '<div class="empty-box">아직 저장된 투구 기록이 없어요.<br>분석 탭에서 궤적을 찍고 저장해 보세요.</div>';
+      return;
+    }
+    shotList.innerHTML = '';
+    shots.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'shot-row';
+      const main = document.createElement('div');
+      main.className = 'shot-main';
+      const dateStr = new Date(s.createdAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const speedTxt = s.speedKmh != null ? s.speedKmh.toFixed(1) + ' km/h' : '구속 미측정';
+      const bpTxt = s.bp ? 'BP ' + s.bp.board.toFixed(1) + '보드(' + s.bp.feet.toFixed(0) + 'ft)' : 'BP 미측정';
+      main.innerHTML =
+        '<div class="shot-title">' + escapeHtml(s.ball || '볼 미지정') + ' · ' + speedTxt + '</div>' +
+        '<div class="shot-meta">' + dateStr + ' · ' + (s.hand === 'left' ? '왼손' : '오른손') + ' · ' + bpTxt + (s.memo ? ' · ' + escapeHtml(s.memo) : '') + '</div>';
+      main.addEventListener('click', () => {
+        hand = s.hand || 'right';
+        ballPts = s.points || [];
+        tStart = s.tStart != null ? s.tStart : null;
+        tEnd = s.tEnd != null ? s.tEnd : null;
+        ballName.value = s.ball || '';
+        shotMemo.value = s.memo || '';
+        syncSettingsUI();
+        updateMetricsUI();
+        showView('analyze');
+        if (!videoLoaded) setMode('track');
+        toast('저장된 궤적을 레인 도면에 불러왔어요.');
+      });
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn small danger';
+      del.setAttribute('aria-label', '기록 삭제');
+      del.textContent = '삭제';
+      del.addEventListener('click', () => {
+        localStorage.removeItem('shot:' + s.id);
+        renderHistory();
+        toast('기록을 삭제했어요.');
+      });
+      row.appendChild(main);
+      row.appendChild(del);
+      shotList.appendChild(row);
+    });
+  }
+
+  btnSaveShot.addEventListener('click', () => {
+    const { speedKmh, bp, entry, sorted } = computeMetrics();
+    if (sorted.length === 0 && speedKmh === null) {
+      toast('저장할 궤적이나 구속 측정값이 아직 없어요.');
+      return;
+    }
+    const id = String(Date.now());
+    const record = {
+      id,
+      version: '0.2.0',
+      createdAt: new Date().toISOString(),
+      hand,
+      ball: ballName.value.trim(),
+      memo: shotMemo.value.trim(),
+      speedKmh,
+      bp,
+      entry,
+      tStart,
+      tEnd,
+      points: sorted
+    };
+    localStorage.setItem('shot:' + id, JSON.stringify(record));
+    renderHistory();
+    toast('투구 기록을 저장했어요!');
+  });
+
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawLane);
+
+  // ===== Init =====
+  syncSettingsUI();
+  updateMetricsUI();
+  renderHistory();
+  sizeCamCanvas();
+  startCamera();
+  startCamLoop();
+})();
+</script>
+</body>
+</html>
