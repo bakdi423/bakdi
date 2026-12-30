@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1013">
-<title>마이볼링 Live v0.2.2</title>
+<title>마이볼링 Live v0.2.3</title>
 <style>
   :root {
     --ground: #F6F7F9;
@@ -208,40 +208,70 @@
   }
   @keyframes blink { 50% { opacity: .25; } }
 
-  .cam-panel {
+  /* ---------- Camera dock: compact bottom bar + collapsible settings sheet (v0.2.3) ---------- */
+  .cam-dock {
     position: absolute;
     left: 0; right: 0; bottom: 0;
     z-index: 10;
-    padding: 12px 14px calc(14px + var(--safe-bottom));
-    padding-bottom: max(14px, var(--safe-bottom));
-    background: linear-gradient(to top, rgb(6 8 10 / .92), rgb(6 8 10 / .68) 70%, transparent);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+    padding: 0 10px calc(8px + var(--safe-bottom));
+    pointer-events: none;
+  }
+  .cam-dock > * { pointer-events: auto; }
+  .cam-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px;
+    border-radius: 16px;
+    background: rgb(8 10 13 / .78);
+    border: 1px solid rgb(255 255 255 / .16);
+    box-shadow: 0 8px 24px rgb(0 0 0 / .38);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #fff;
+  }
+  .cam-sheet {
+    max-height: min(52dvh, 360px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px;
+    border-radius: 16px;
+    background: rgb(10 12 16 / .9);
+    border: 1px solid rgb(255 255 255 / .16);
+    box-shadow: 0 8px 26px rgb(0 0 0 / .4);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     color: #fff;
   }
   .cam-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     align-items: center;
   }
   .cam-btn {
     appearance: none;
-    border: 1px solid rgb(255 255 255 / .28);
+    border: 1px solid rgb(255 255 255 / .26);
     background: rgb(255 255 255 / .12);
     color: #fff;
     font: inherit;
     font-size: 13px;
     font-weight: 600;
     min-height: 44px;
-    padding: 0 13px;
+    padding: 0 11px;
     border-radius: var(--radius-part);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
+    white-space: nowrap;
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
   }
@@ -251,9 +281,10 @@
     color: #111214;
     border-color: transparent;
   }
+  .cam-bar .cam-btn { min-height: 48px; padding: 0 10px; font-size: 13.5px; }
   .cam-btn.record {
-    flex: 1;
-    min-height: 52px;
+    flex: 1 1 auto;
+    min-height: 48px;
     font-size: 15px;
     font-weight: 700;
     background: #E5484D;
@@ -284,8 +315,8 @@
   }
   .cam-note {
     font-size: 11.5px;
-    line-height: 1.5;
-    color: rgb(255 255 255 / .62);
+    line-height: 1.45;
+    color: rgb(255 255 255 / .68);
   }
 
   /* ---------- Analyze / History ---------- */
@@ -558,7 +589,7 @@
   .toast {
     position: fixed;
     left: 50%;
-    bottom: calc(24px + var(--safe-bottom));
+    bottom: calc(88px + var(--safe-bottom));
     transform: translateX(-50%) translateY(20px);
     background: var(--key);
     color: var(--on-key);
@@ -816,7 +847,7 @@
 
 <header class="topbar">
   <div class="brand">
-    <h1>🎳 마이볼링 Live<span class="version-tag">v0.2.2</span></h1>
+    <h1>🎳 마이볼링 Live<span class="version-tag">v0.2.3</span></h1>
   </div>
   <nav class="seg-tabs" aria-label="화면 전환">
     <button type="button" id="tabCamera" class="active">카메라</button>
@@ -840,35 +871,40 @@
     <button type="button" class="cam-btn" id="btnCamRetry" style="min-width:160px;">다시 시도</button>
   </div>
 
-  <div class="cam-panel" id="camPanel">
-    <div class="cam-row" role="group" aria-label="가이드 프리셋">
-      <button type="button" class="cam-btn" id="presetCenter">기본 중앙</button>
-      <button type="button" class="cam-btn" id="presetLeft">좌측 이동</button>
-      <button type="button" class="cam-btn" id="presetRight">우측 이동</button>
-      <button type="button" class="cam-btn" id="btnLock">🔒 가이드 잠금</button>
+  <div class="cam-dock" id="camPanel">
+    <div class="cam-sheet hidden" id="camSheet" role="group" aria-label="카메라 설정">
+      <div class="cam-row" role="group" aria-label="가이드 프리셋">
+        <button type="button" class="cam-btn" id="presetCenter">기본 중앙</button>
+        <button type="button" class="cam-btn" id="presetLeft">좌측 이동</button>
+        <button type="button" class="cam-btn" id="presetRight">우측 이동</button>
+      </div>
+      <div class="cam-slider-row">
+        <span>가이드 투명도</span>
+        <input type="range" id="guideOpacity" min="0.15" max="1" step="0.05" value="0.9" aria-label="가이드 투명도">
+      </div>
+      <div class="cam-row">
+        <button type="button" class="cam-btn" id="btnPatternToggle">🛢 패턴 오버레이 켜기</button>
+        <label class="cam-btn file-label" id="patternLabelCam">
+          패턴 이미지 올리기
+          <input type="file" id="patternInputCam" accept="image/*">
+        </label>
+        <button type="button" class="cam-btn" id="btnGuidesCam" aria-pressed="true">📏 오일끝/31룰선</button>
+      </div>
+      <div class="cam-row">
+        <label class="cam-btn file-label">
+          📁 저장된 영상 불러오기
+          <input type="file" id="videoInputLive" accept="video/*">
+        </label>
+      </div>
+      <div class="cam-note" id="camHint">
+        레인 뒤에 폰을 세우고 ①②③④ 핸들을 레인 모서리에 맞추면 돼요. (레인을 옮길 때마다 화면만 다시 맞추면 돼요)
+      </div>
     </div>
-    <div class="cam-slider-row">
-      <span>가이드 투명도</span>
-      <input type="range" id="guideOpacity" min="0.15" max="1" step="0.05" value="0.9" aria-label="가이드 투명도">
-    </div>
-    <div class="cam-row">
-      <button type="button" class="cam-btn" id="btnPatternToggle">🛢 레인 패턴 오버레이</button>
-      <label class="cam-btn file-label" id="patternLabelCam">
-        패턴 이미지 올리기
-        <input type="file" id="patternInputCam" accept="image/*">
-      </label>
-      <button type="button" class="cam-btn" id="btnGuidesCam" aria-pressed="true">📏 오일끝/31룰선</button>
-    </div>
-    <div class="cam-row">
-      <button type="button" class="cam-btn record" id="btnRecord">● 투구 녹화 시작</button>
-      <label class="cam-btn file-label">
-        📁 저장된 영상 불러오기
-        <input type="file" id="videoInputLive" accept="video/*">
-      </label>
-    </div>
-    <div class="cam-note" id="camHint">
-      레인 뒤에 폰을 세우고 ①②③④ 핸들을 끌어서 레인 모서리에 맞추세요 — 파울라인 왼쪽 → 오른쪽, 핀 왼쪽 → 오른쪽.
-      맞춘 가이드 선이 그대로 분석 화면으로 넘어갑니다. (레인을 옮길 때마다 화면만 다시 맞추면 돼요)
+    <div class="cam-bar" role="group" aria-label="카메라 조작">
+      <button type="button" class="cam-btn record" id="btnRecord">● 녹화</button>
+      <button type="button" class="cam-btn" id="btnLock">🔒 잠금</button>
+      <button type="button" class="cam-btn" id="btnPattern">패턴</button>
+      <button type="button" class="cam-btn" id="btnSheet" aria-expanded="false" aria-controls="camSheet">설정 ▾</button>
     </div>
   </div>
 </section>
@@ -1204,11 +1240,19 @@
   const LANE_BOARDS = 39;
   const HANDLE_HIT_R = 44; // px, thumb-friendly
   const CALIB_LABELS = ['① 파울라인 왼쪽', '② 파울라인 오른쪽', '③ 핀 왼쪽', '④ 핀 오른쪽'];
+  // v0.2.3: foul line sits clearly above the compact 72px bottom bar, pin deck below the header
   const DEFAULT_CALIB = [
-    { x: 0.30, y: 0.86 }, // foul left
-    { x: 0.70, y: 0.86 }, // foul right
-    { x: 0.42, y: 0.20 }, // pin left
-    { x: 0.58, y: 0.20 }  // pin right
+    { x: 0.30, y: 0.79 }, // foul left
+    { x: 0.70, y: 0.79 }, // foul right
+    { x: 0.42, y: 0.18 }, // pin left
+    { x: 0.58, y: 0.18 }  // pin right
+  ];
+  // v0.2.2 default (foul line y=0.86 sat behind the old full-height drawer panel) — migrated on load
+  const LEGACY_DEFAULT_CALIB = [
+    { x: 0.30, y: 0.86 },
+    { x: 0.70, y: 0.86 },
+    { x: 0.42, y: 0.20 },
+    { x: 0.58, y: 0.20 }
   ];
 
   // ===== State =====
@@ -1230,6 +1274,13 @@
   // Calibration points: normalized video coords (0..1), order [foulL, foulR, pinL, pinR]
   let calibPts = loadCalib();
   let dragIdx = -1;
+  let calibClampKey = '';   // v0.2.3: re-clamp handles into the visible area when the view size changes
+
+  // Pattern perspective warp cache (v0.2.3)
+  let patternPxCache = { img: null, w: 0, h: 0, data: null };
+  let patternWarpCache = null; // { key, canvas, x0, y0 }
+  let patternWarpAt = 0;
+  let patternRev = 0;
 
   // Recording
   let recorder = null;
@@ -1280,6 +1331,9 @@
   const btnLock = $('btnLock');
   const btnPatternToggle = $('btnPatternToggle');
   const patternInputCam = $('patternInputCam');
+  const btnSheet = $('btnSheet');
+  const camSheet = $('camSheet');
+  const btnPattern = $('btnPattern');
 
   const tabCamera = $('tabCamera');
   const tabAnalyze = $('tabAnalyze');
@@ -1480,6 +1534,15 @@
       if (raw) {
         const pts = JSON.parse(raw);
         if (Array.isArray(pts) && pts.length === 4 && pts.every(p => typeof p.x === 'number' && typeof p.y === 'number')) {
+          // v0.2.3: an untouched v0.2.2 default (foul line hidden under the old panel) moves to the new default;
+          // any coordinates the user dragged are kept exactly as saved.
+          const isLegacyDefault = pts.every((p, i) =>
+            Math.abs(p.x - LEGACY_DEFAULT_CALIB[i].x) < 0.012 && Math.abs(p.y - LEGACY_DEFAULT_CALIB[i].y) < 0.012);
+          if (isLegacyDefault) {
+            const fresh = DEFAULT_CALIB.map(p => ({ ...p }));
+            try { localStorage.setItem('live:calib', JSON.stringify(fresh)); } catch (_) {}
+            return fresh;
+          }
           return pts;
         }
       }
@@ -1651,38 +1714,152 @@
     });
   }
 
-  // Textured quad (two triangles) for pattern overlay in perspective
-  function drawTriangle(img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
-    const ctx = camCtx;
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2);
-    ctx.closePath();
-    ctx.clip();
-    const denom = u0 * (v2 - v1) - u1 * v2 + u2 * v1 + (u1 - u2) * v0;
-    if (Math.abs(denom) < 1e-9) { ctx.restore(); return; }
-    const m11 = -(v0 * (x2 - x1) - v1 * x2 + v2 * x1 + (v1 - v2) * x0) / denom;
-    const m12 = (v1 * y2 + v0 * (y1 - y2) - v2 * y1 + (v2 - v1) * y0) / denom;
-    const m21 = (u0 * (x2 - x1) - u1 * x2 + u2 * x1 + (u1 - u2) * x0) / denom;
-    const m22 = -(u1 * y2 + u0 * (y1 - y2) - u2 * y1 + (u2 - u1) * y0) / denom;
-    const dx = (u0 * (v2 * x1 - v1 * x2) + v0 * (u1 * x2 - u2 * x1) + (u2 * v1 - u1 * v2) * x0) / denom;
-    const dy = (u0 * (v2 * y1 - v1 * y2) + v0 * (u1 * y2 - u2 * y1) + (u2 * v1 - u1 * v2) * y0) / denom;
-    ctx.transform(m11, m12, m21, m22, dx, dy);
-    ctx.drawImage(img, 0, 0);
-    ctx.restore();
+  // ===== Perspective pattern warp (v0.2.3) =====
+  // Sample every device pixel through the exact homography (lane -> screen), so the pattern
+  // follows the true perspective (no 2-triangle affine skew, no seams). Cached until calib/size change.
+  function getPatternPixels() {
+    if (!patternImg) return null;
+    if (patternPxCache.img === patternImg) return patternPxCache;
+    const w = patternImg.naturalWidth || patternImg.width || 1;
+    const h = patternImg.naturalHeight || patternImg.height || 1;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.imageSmoothingEnabled = true;
+    cx.drawImage(patternImg, 0, 0, w, h);
+    let data;
+    try { data = cx.getImageData(0, 0, w, h).data; } catch (_) { return null; }
+    patternPxCache = { img: patternImg, w, h, data };
+    return patternPxCache;
   }
 
-  function drawPatternOnQuad(quad, alpha) {
-    if (!patternImg) return;
-    const iw = patternImg.width, ih = patternImg.height;
+  function buildPatternWarp(t) {
+    const pp = getPatternPixels();
+    if (!pp || !homography) return null;
+    const W = camCanvas.width, H = camCanvas.height;
+    if (!W || !H) return null;
+    const dpr = W / Math.max(1, t.cw);
+    const pts = calibPts.map(p => normToScreen(t, p.x, p.y));
+    const x0 = clamp(Math.floor(Math.min(...pts.map(p => p.x)) * dpr) - 1, 0, W - 1);
+    const x1 = clamp(Math.ceil(Math.max(...pts.map(p => p.x)) * dpr) + 1, 0, W - 1);
+    const y0 = clamp(Math.floor(Math.min(...pts.map(p => p.y)) * dpr) - 1, 0, H - 1);
+    const y1 = clamp(Math.ceil(Math.max(...pts.map(p => p.y)) * dpr) + 1, 0, H - 1);
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (bw <= 2 || bh <= 2) return null;
+    const c = document.createElement('canvas');
+    c.width = bw; c.height = bh;
+    const cx = c.getContext('2d');
+    const out = cx.createImageData(bw, bh);
+    const od = out.data;
+    const pd = pp.data, sw = pp.w, sh = pp.h;
+    const Hm = homography;
+    const h0 = Hm[0], h1 = Hm[1], h2 = Hm[2], h3 = Hm[3], h4 = Hm[4], h5 = Hm[5], h6 = Hm[6], h7 = Hm[7], h8 = Hm[8];
+    const spanX = t.vw * t.scale, spanY = t.vh * t.scale;
+    const maxU = 39.5, minU = 0.5;
+    for (let py = 0; py < bh; py++) {
+      const ny = ((y0 + py + 0.5) / dpr - t.dy) / spanY;
+      let o = py * bw * 4;
+      for (let px = 0; px < bw; px++, o += 4) {
+        const nx = ((x0 + px + 0.5) / dpr - t.dx) / spanX;
+        const ww = h6 * nx + h7 * ny + h8;
+        if (ww <= 1e-8) continue;
+        const u = (h0 * nx + h1 * ny + h2) / ww; // board 39.5 (left) .. 0.5 (right)
+        if (u < minU || u > maxU) continue;
+        const v = (h3 * nx + h4 * ny + h5) / ww; // feet 0 (foul) .. 60 (pin deck)
+        if (v < 0 || v > 60) continue;
+        const fx = (maxU - u) / 39 * (sw - 1); // image left = board 39.5, image right = board 0.5
+        const fy = (1 - v / 60) * (sh - 1);   // image top = 60ft pin deck, image bottom = 0ft foul line
+        const ix = fx | 0, iy = fy | 0;
+        const ix2 = ix + 1 < sw ? ix + 1 : sw - 1;
+        const iy2 = iy + 1 < sh ? iy + 1 : sh - 1;
+        const tx = fx - ix, ty = fy - iy, t0 = 1 - tx, t1 = 1 - ty;
+        const i00 = (iy * sw + ix) * 4, i10 = (iy * sw + ix2) * 4;
+        const i01 = (iy2 * sw + ix) * 4, i11 = (iy2 * sw + ix2) * 4;
+        od[o]     = (pd[i00] * t0 + pd[i10] * tx) * t1 + (pd[i01] * t0 + pd[i11] * tx) * ty;
+        od[o + 1] = (pd[i00 + 1] * t0 + pd[i10 + 1] * tx) * t1 + (pd[i01 + 1] * t0 + pd[i11 + 1] * tx) * ty;
+        od[o + 2] = (pd[i00 + 2] * t0 + pd[i10 + 2] * tx) * t1 + (pd[i01 + 2] * t0 + pd[i11 + 2] * tx) * ty;
+        od[o + 3] = 255;
+      }
+    }
+    cx.putImageData(out, 0, 0);
+    return { canvas: c, x0, y0 };
+  }
+
+  function patternWarpKey(t) {
+    return calibPts.map(p => p.x.toFixed(5) + ',' + p.y.toFixed(5)).join(';') +
+      '|' + camCanvas.width + 'x' + camCanvas.height +
+      '|' + t.vw + 'x' + t.vh + '|' + t.dx.toFixed(1) + ',' + t.dy.toFixed(1) + ',' + t.scale.toFixed(4) +
+      '|' + patternRev;
+  }
+
+  function drawPatternOverlay(t) {
+    if (!patternImg || !homography) return;
+    const key = patternWarpKey(t);
+    if (!patternWarpCache || patternWarpCache.key !== key) {
+      const now = performance.now();
+      if (!patternWarpCache || dragIdx < 0 || now - patternWarpAt > 90) {
+        const wc = buildPatternWarp(t);
+        patternWarpCache = { key, canvas: wc ? wc.canvas : null, x0: wc ? wc.x0 : 0, y0: wc ? wc.y0 : 0 };
+        patternWarpAt = now;
+      }
+    }
+    if (!patternWarpCache || !patternWarpCache.canvas) return;
     camCtx.save();
-    camCtx.globalAlpha = alpha;
-    // quad order: foulL, foulR, pinL, pinR
-    // Pattern crop orientation: image left = board 39 (left), top = 60ft (pin deck), bottom = 0ft (foul line)
-    const [p0, p1, p2, p3] = quad;
-    drawTriangle(patternImg, p0.x, p0.y, p1.x, p1.y, p3.x, p3.y, 0, ih, iw, ih, iw, 0);
-    drawTriangle(patternImg, p0.x, p0.y, p3.x, p3.y, p2.x, p2.y, 0, ih, iw, 0, 0, 0);
+    camCtx.setTransform(1, 0, 0, 1, 0, 0);
+    camCtx.globalAlpha = 0.55 * guideAlpha;
+    camCtx.drawImage(patternWarpCache.canvas, patternWarpCache.x0, patternWarpCache.y0);
     camCtx.restore();
+  }
+
+  // ===== Camera overlay helpers (v0.2.3) =====
+  function handleOffset(idx) {
+    // 0 foul-left, 1 foul-right, 2 pin-left, 3 pin-right: badge sits just off the corner so the lane edge stays visible
+    if (idx === 0) return { dx: -10, dy: 16 };
+    if (idx === 1) return { dx: 10, dy: 16 };
+    if (idx === 2) return { dx: -2, dy: -18 };
+    return { dx: 2, dy: -18 };
+  }
+
+  function handleScreenPos(t, idx) {
+    const p = calibPts[idx];
+    const s = normToScreen(t, p.x, p.y);
+    const off = handleOffset(idx);
+    return { x: s.x + off.dx, y: s.y + off.dy };
+  }
+
+  function camBarClearance() {
+    const bar = document.querySelector('.cam-bar');
+    if (!bar) return 0;
+    const cr = camCanvas.getBoundingClientRect();
+    const br = bar.getBoundingClientRect();
+    if (!cr.height || !br.height) return 0;
+    // height from the bottom of the canvas up to the top edge of the bottom bar (+ dock bottom padding)
+    return Math.max(0, cr.bottom - br.top + 6);
+  }
+
+  function clampCalibSafe() {
+    if (!camCanvas.clientWidth || !camCanvas.clientHeight) return;
+    const t = camTransform();
+    const clear = camBarClearance();
+    const padX = 20, padTop = 22, padBottom = clear + 22;
+    let changed = false;
+    const out = calibPts.map((p, idx) => {
+      const off = handleOffset(idx);
+      const s = normToScreen(t, p.x, p.y);
+      const hx = clamp(s.x + off.dx, padX, Math.max(padX, t.cw - padX));
+      const hy = clamp(s.y + off.dy, padTop, Math.max(padTop, t.ch - padBottom));
+      const cx = hx - off.dx, cy = hy - off.dy;
+      if (Math.abs(cx - s.x) > 0.5 || Math.abs(cy - s.y) > 0.5) {
+        changed = true;
+        return { x: clamp(p.x + (cx - s.x) / (t.vw * t.scale), 0, 1), y: clamp(p.y + (cy - s.y) / (t.vh * t.scale), 0, 1) };
+      }
+      return p;
+    });
+    if (changed) {
+      calibPts = out;
+      refreshHomography();
+      saveCalib();
+    }
   }
 
   function drawLaneLine(t, u1, v1, u2, v2, style, width, dash) {
@@ -1701,6 +1878,75 @@
     camCtx.setLineDash([]);
   }
 
+  // ----- Label pills outside the lane edges with collision avoidance (v0.2.3) -----
+  const LABEL_FONT = '600 11.5px Pretendard, -apple-system, system-ui, sans-serif';
+  const LABEL_PILL_H = 22;
+  const LABEL_PAD_X = 7;
+  const LABEL_GAP = 20;      // minimum vertical gap between two pills on the same side
+  const LABEL_EDGE_GAP = 12; // gap between pill and lane edge
+
+  function edgeXAtY(quadScreen, side, y) {
+    const a = side === 'L' ? quadScreen[0] : quadScreen[1];
+    const b = side === 'L' ? quadScreen[2] : quadScreen[3];
+    const dy = b.y - a.y;
+    const f = Math.abs(dy) < 1e-6 ? 0.5 : clamp((y - a.y) / dy, -0.5, 1.5);
+    return a.x + (b.x - a.x) * f;
+  }
+
+  function layoutLabelSide(items, side, quadScreen, cssW, topLim, botLim, handles) {
+    const spacing = LABEL_PILL_H + LABEL_GAP;
+    items.sort((a, b) => a.anchor.y - b.anchor.y);
+    items.forEach(it => { it.y = clamp(it.anchor.y, topLim, botLim); });
+    const place = () => {
+      for (const it of items) {
+        const ex = edgeXAtY(quadScreen, side, it.y);
+        if (side === 'L') {
+          const right = Math.min(ex - LABEL_EDGE_GAP, cssW - it.w - 4);
+          it.x = Math.max(4, right - it.w);
+        } else {
+          let left = Math.max(ex + LABEL_EDGE_GAP, 4);
+          if (left + it.w > cssW - 4) left = Math.max(4, cssW - 4 - it.w);
+          it.x = left;
+        }
+      }
+    };
+    const enforce = () => {
+      for (let i = 1; i < items.length; i++) {
+        if (items[i].y < items[i - 1].y + spacing) items[i].y = items[i - 1].y + spacing;
+      }
+      for (let i = items.length - 1; i >= 0; i--) {
+        if (items[i].y > botLim) items[i].y = botLim;
+        if (i < items.length - 1 && items[i].y > items[i + 1].y - spacing) items[i].y = items[i + 1].y - spacing;
+      }
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].y < topLim) items[i].y = topLim;
+        if (i > 0 && items[i].y < items[i - 1].y + spacing) items[i].y = items[i - 1].y + spacing;
+      }
+    };
+    enforce();
+    for (let pass = 0; pass < 4; pass++) {
+      place();
+      let moved = false;
+      for (const it of items) {
+        for (const h of handles) {
+          const overlapX = it.x < h.x + h.r + 3 && it.x + it.w > h.x - h.r - 3;
+          const overlapY = (it.y - LABEL_PILL_H / 2) < h.y + h.r + 3 && (it.y + LABEL_PILL_H / 2) > h.y - h.r - 3;
+          if (overlapX && overlapY) {
+            const want = it.anchor.y >= h.y
+              ? h.y + h.r + 3 + LABEL_PILL_H / 2 + 2
+              : h.y - h.r - 3 - LABEL_PILL_H / 2 - 2;
+            it.y = clamp(want, topLim, botLim);
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+      enforce();
+    }
+    place();
+    return items;
+  }
+
   function drawCameraOverlay() {
     if (view !== 'camera') return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -1715,12 +1961,19 @@
     const t = camTransform();
     const cssW = t.cw, cssH = t.ch;
 
+    // Re-clamp handles into the visible area (above the bottom bar) when the view or video size changes
+    const sizeKey = cssW + 'x' + cssH + 'x' + t.vw + 'x' + t.vh;
+    if (sizeKey !== calibClampKey) {
+      calibClampKey = sizeKey;
+      clampCalibSafe();
+    }
+
     // Perspective quad of the lane in screen coords
     const quadScreen = calibPts.map(p => normToScreen(t, p.x, p.y));
 
-    // Pattern image overlay in perspective
-    if (patternOnCam && patternImg && invHomography) {
-      drawPatternOnQuad(quadScreen, 0.55 * guideAlpha);
+    // Pattern image overlay in true perspective
+    if (patternOnCam && patternImg) {
+      drawPatternOverlay(t);
     }
 
     camCtx.save();
@@ -1774,46 +2027,11 @@
 
     camCtx.restore();
 
-    // Labels for distance lines
-    if (invHomography) {
-      camCtx.save();
-      camCtx.font = '600 12px Pretendard, system-ui, sans-serif';
-      camCtx.fillStyle = 'rgba(255,255,255,0.9)';
-      camCtx.textAlign = 'left';
-      const foulPt = normToScreen(t, applyH(invHomography, 41, 0).u, applyH(invHomography, 41, 0).v);
-      camCtx.fillText('파울라인 0ft', foulPt.x + 8, foulPt.y - 6);
-      const arrowPt = normToScreen(t, applyH(invHomography, 41, 15).u, applyH(invHomography, 41, 15).v);
-      camCtx.fillStyle = 'rgba(74,222,128,0.95)';
-      camCtx.fillText('화살표 15ft', arrowPt.x + 8, arrowPt.y - 6);
-      const bpPt = normToScreen(t, applyH(invHomography, 41, 40).u, applyH(invHomography, 41, 40).v);
-      camCtx.fillStyle = 'rgba(248,113,113,0.95)';
-      camCtx.fillText('브레이크 존 35~45ft', bpPt.x + 8, bpPt.y - 6);
-      const pinPt = normToScreen(t, applyH(invHomography, 41, 60).u, applyH(invHomography, 41, 60).v);
-      camCtx.fillStyle = 'rgba(255,255,255,0.9)';
-      camCtx.fillText('핀데크 60ft', pinPt.x + 8, pinPt.y + 16);
-      camCtx.restore();
-    }
-
-    // Oil-end line & Rule-of-31 recommended break point (v0.2.1)
+    // Oil-end line & Rule-of-31 recommended break point marker (v0.2.1)
     const guideFt = patternLengthFt();
     if (showGuideLines && guideFt !== null && invHomography) {
       camCtx.save();
       drawLaneLine(t, 39.5, guideFt, 0.5, guideFt, 'rgba(56,189,248,0.95)', 2.4, [9, 6]);
-      const leftEnd = applyH(invHomography, 39.5, guideFt);
-      const ls = normToScreen(t, leftEnd.u, leftEnd.v);
-      camCtx.font = '700 12px Pretendard, system-ui, sans-serif';
-      camCtx.textAlign = 'left';
-      camCtx.textBaseline = 'middle';
-      const oilLabel = '오일 끝 ' + fmtFt(guideFt) + 'ft';
-      const lw = camCtx.measureText(oilLabel).width;
-      const lx = clamp(ls.x + 6, 16, Math.max(16, cssW - lw - 16));
-      const ly = clamp(ls.y - 14, 16, cssH - 16);
-      camCtx.fillStyle = 'rgba(8,47,73,0.82)';
-      roundRectPath(camCtx, lx - 6, ly - 10, lw + 12, 20, 10);
-      camCtx.fill();
-      camCtx.fillStyle = '#E0F2FE';
-      camCtx.fillText(oilLabel, lx, ly + 0.5);
-
       const bpB = ruleOf31Board(guideFt);
       const bpP = applyH(invHomography, bpB, guideFt);
       const bs = normToScreen(t, bpP.u, bpP.v);
@@ -1828,27 +2046,94 @@
       camCtx.arc(bs.x, bs.y, 3.6, 0, Math.PI * 2);
       camCtx.fillStyle = 'rgba(251,191,36,0.98)';
       camCtx.fill();
-
-      const bpLabel = '권장 BP ' + fmtFt(bpB);
-      const blw = camCtx.measureText(bpLabel).width;
-      const blx = clamp(bs.x, blw / 2 + 10, Math.max(blw / 2 + 10, cssW - blw / 2 - 10));
-      const bly = clamp(bs.y - 28, 16, cssH - 16);
-      camCtx.fillStyle = 'rgba(120,53,15,0.86)';
-      roundRectPath(camCtx, blx - blw / 2 - 6, bly - 10, blw + 12, 20, 10);
-      camCtx.fill();
-      camCtx.fillStyle = '#FEF3C7';
-      camCtx.textAlign = 'center';
-      camCtx.fillText(bpLabel, blx, bly + 0.5);
       camCtx.restore();
     }
 
-    // Handles (hidden while locked, still show faint)
-    const r = 15;
-    calibPts.forEach((p, idx) => {
+    // Handle badges (offset from the lane corners so the lane edges stay fully visible)
+    const handles = calibPts.map((p, idx) => {
       const s = normToScreen(t, p.x, p.y);
+      const off = handleOffset(idx);
+      return { idx, x: s.x + off.dx, y: s.y + off.dy, r: 15 };
+    });
+
+    // Labels: drawn OUTSIDE the lane edges with short leader lines and vertical collision avoidance
+    if (invHomography) {
+      const clear = camBarClearance();
+      const topLim = 12 + LABEL_PILL_H / 2;
+      const botLim = Math.max(topLim + LABEL_PILL_H, cssH - clear - 10 - LABEL_PILL_H / 2);
+      const ptAt = (board, ft) => {
+        const q = applyH(invHomography, board, ft);
+        return normToScreen(t, q.u, q.v);
+      };
+      camCtx.save();
+      camCtx.font = LABEL_FONT;
+
+      const leftItems = [
+        { side: 'L', anchor: ptAt(39.5, 60), text: '60ft 핀', color: '#F8FAFC', border: 'rgba(255,255,255,.55)', bg: 'rgba(8,10,14,.84)' },
+        { side: 'L', anchor: ptAt(39.5, 40), text: '35~45ft BP존', color: '#FCA5A5', border: 'rgba(248,113,113,.8)', bg: 'rgba(48,10,12,.86)' },
+        { side: 'L', anchor: ptAt(39.5, 15), text: '15ft 화살표', color: '#86EFAC', border: 'rgba(74,222,128,.8)', bg: 'rgba(6,36,20,.86)' },
+        { side: 'L', anchor: ptAt(39.5, 0), text: '0ft 파울', color: '#F8FAFC', border: 'rgba(255,255,255,.55)', bg: 'rgba(8,10,14,.84)' }
+      ];
+      leftItems.forEach(it => { it.w = Math.ceil(camCtx.measureText(it.text).width) + LABEL_PAD_X * 2; });
+      layoutLabelSide(leftItems, 'L', quadScreen, cssW, topLim, botLim, handles);
+
+      const rightItems = [];
+      if (showGuideLines && guideFt !== null) {
+        const oilAnchor = ptAt(0.5, guideFt);
+        rightItems.push({ side: 'R', anchor: oilAnchor, text: '오일끝 ' + fmtFt(guideFt) + 'ft', color: '#BAE6FD', border: 'rgba(56,189,248,.85)', bg: 'rgba(8,40,64,.88)' });
+        rightItems.push({ side: 'R', anchor: oilAnchor, text: '권장 BP ' + fmtFt(ruleOf31Board(guideFt)), color: '#FDE68A', border: 'rgba(251,191,36,.9)', bg: 'rgba(56,24,4,.88)' });
+        rightItems.forEach(it => { it.w = Math.ceil(camCtx.measureText(it.text).width) + LABEL_PAD_X * 2; });
+        layoutLabelSide(rightItems, 'R', quadScreen, cssW, topLim, botLim, handles);
+      }
+
+      const drawPill = it => {
+        const ax = clamp(it.anchor.x, 0, cssW);
+        const ay = clamp(it.anchor.y, 0, cssH);
+        const px = it.side === 'L' ? it.x + it.w : it.x;
+        const py = it.y;
+        // short crisp leader line to the lane edge anchor
+        camCtx.beginPath();
+        camCtx.moveTo(px, py);
+        camCtx.lineTo(ax, ay);
+        camCtx.strokeStyle = it.border;
+        camCtx.lineWidth = 1.2;
+        camCtx.stroke();
+        camCtx.beginPath();
+        camCtx.arc(ax, ay, 2.4, 0, Math.PI * 2);
+        camCtx.fillStyle = it.color;
+        camCtx.fill();
+        // pill
+        roundRectPath(camCtx, it.x, it.y - LABEL_PILL_H / 2, it.w, LABEL_PILL_H, 11);
+        camCtx.fillStyle = it.bg;
+        camCtx.fill();
+        camCtx.strokeStyle = it.border;
+        camCtx.lineWidth = 1;
+        camCtx.stroke();
+        camCtx.fillStyle = it.color;
+        camCtx.textAlign = 'left';
+        camCtx.textBaseline = 'middle';
+        camCtx.fillText(it.text, it.x + LABEL_PAD_X, it.y + 0.5);
+      };
+      leftItems.forEach(drawPill);
+      rightItems.forEach(drawPill);
+      camCtx.restore();
+    }
+
+    // Handles (faint while locked)
+    camCtx.save();
+    if (guideLocked) camCtx.globalAlpha = 0.38;
+    handles.forEach(hd => {
+      const idx = hd.idx;
+      const corner = normToScreen(t, calibPts[idx].x, calibPts[idx].y);
       camCtx.beginPath();
-      camCtx.arc(s.x, s.y, r, 0, Math.PI * 2);
-      camCtx.fillStyle = dragIdx === idx ? '#FACC15' : 'rgba(37,99,235,0.92)';
+      camCtx.moveTo(corner.x, corner.y);
+      camCtx.lineTo(hd.x, hd.y);
+      camCtx.strokeStyle = 'rgba(255,255,255,0.6)';
+      camCtx.lineWidth = 1.5;
+      camCtx.stroke();
+      camCtx.beginPath();
+      camCtx.arc(hd.x, hd.y, hd.r, 0, Math.PI * 2);
+      camCtx.fillStyle = dragIdx === idx ? '#FACC15' : 'rgba(37,99,235,0.94)';
       camCtx.fill();
       camCtx.lineWidth = 3;
       camCtx.strokeStyle = '#FFFFFF';
@@ -1857,12 +2142,13 @@
       camCtx.font = '700 14px Pretendard, system-ui, sans-serif';
       camCtx.textAlign = 'center';
       camCtx.textBaseline = 'middle';
-      camCtx.fillText(String(idx + 1), s.x, s.y + 0.5);
+      camCtx.fillText(String(idx + 1), hd.x, hd.y + 0.5);
     });
+    camCtx.restore();
 
-    // Leveling indicator
+    // Leveling indicator (kept near the very top, clear of the pin deck handles)
     if (tiltDeg !== null && Date.now() - lastTiltTime < 3000) {
-      const cx = cssW / 2, cy = cssH * 0.18;
+      const cx = cssW / 2, cy = cssH * 0.09;
       const level = Math.abs(tiltDeg) < 2.5;
       camCtx.save();
       camCtx.translate(cx, cy);
@@ -1894,7 +2180,7 @@
     const pos = pointerPos(e);
     let best = -1, bestD = Infinity;
     calibPts.forEach((p, idx) => {
-      const s = normToScreen(t, p.x, p.y);
+      const s = handleScreenPos(t, idx);
       const d = Math.hypot(s.x - pos.x, s.y - pos.y);
       if (d < bestD) { bestD = d; best = idx; }
     });
@@ -1909,8 +2195,16 @@
     if (dragIdx < 0) return;
     const t = camTransform();
     const pos = pointerPos(e);
-    const np = screenToNorm(t, pos.x, pos.y);
-    calibPts[dragIdx] = { x: np.x, y: np.y };
+    const off = handleOffset(dragIdx);
+    const clear = camBarClearance();
+    // keep the dragged badge inside the canvas and above the compact bottom bar
+    const hx = clamp(pos.x, 20, Math.max(20, t.cw - 20));
+    const hy = clamp(pos.y, 20, Math.max(20, t.ch - clear - 8 - 15));
+    const cx = hx - off.dx, cy = hy - off.dy;
+    calibPts[dragIdx] = {
+      x: clamp((cx - t.dx) / (t.vw * t.scale), 0, 1),
+      y: clamp((cy - t.dy) / (t.vh * t.scale), 0, 1)
+    };
     refreshHomography();
     e.preventDefault();
   });
@@ -1942,7 +2236,8 @@
   $('presetRight').addEventListener('click', () => { shiftCalib(0.07); toast('가이드를 오른쪽으로 옮겼어요.'); });
 
   function syncLockUI() {
-    btnLock.textContent = guideLocked ? '🔓 가이드 해제' : '🔒 가이드 잠금';
+    btnLock.textContent = guideLocked ? '🔓 해제' : '🔒 잠금';
+    btnLock.setAttribute('aria-pressed', guideLocked ? 'true' : 'false');
     btnLock.classList.toggle('active', guideLocked);
   }
   btnLock.addEventListener('click', () => {
@@ -1961,15 +2256,36 @@
 
   function syncPatternUI() {
     if (!patternImg) patternOnCam = false;
-    btnPatternToggle.textContent = patternOnCam ? '🛢 패턴 오버레이 끄기' : '🛢 레인 패턴 오버레이';
+    btnPatternToggle.textContent = patternOnCam ? '🛢 패턴 오버레이 끄기' : '🛢 패턴 오버레이 켜기';
     btnPatternToggle.classList.toggle('active', patternOnCam);
+    btnPatternToggle.setAttribute('aria-pressed', patternOnCam ? 'true' : 'false');
+    if (btnPattern) {
+      btnPattern.classList.toggle('active', patternOnCam);
+      btnPattern.setAttribute('aria-pressed', patternOnCam ? 'true' : 'false');
+    }
   }
-  btnPatternToggle.addEventListener('click', () => {
-    if (!patternImg) { toast('먼저 패턴 이미지를 올려 주세요.'); return; }
+  function togglePatternOnCam() {
+    if (!patternImg) {
+      setSheetOpen(true);
+      toast('설정에서 패턴 이미지를 먼저 올려 주세요.');
+      return;
+    }
     patternOnCam = !patternOnCam;
     if (patternMeta) { patternMeta.camOn = patternOnCam; savePatternMeta(); }
     syncPatternUI();
-  });
+    toast(patternOnCam ? '패턴 오버레이를 켰어요.' : '패턴 오버레이를 껐어요.');
+  }
+  btnPatternToggle.addEventListener('click', togglePatternOnCam);
+  if (btnPattern) btnPattern.addEventListener('click', togglePatternOnCam);
+
+  // Compact bottom bar: 설정 ▾ opens/closes the floating settings sheet above the bar
+  function setSheetOpen(open) {
+    camSheet.classList.toggle('hidden', !open);
+    btnSheet.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btnSheet.classList.toggle('active', open);
+    btnSheet.textContent = open ? '설정 ▴' : '설정 ▾';
+  }
+  btnSheet.addEventListener('click', () => setSheetOpen(camSheet.classList.contains('hidden')));
   syncPatternUI();
 
   // ===== Oil pattern auto-detect, crop modal & persistence (v0.2.1) =====
@@ -2530,6 +2846,7 @@
     const img = await loadPatternImage(patternMeta);
     patternImg = img;
     analysisPatternImg = img;
+    patternRev++;
     patternOnCam = true;
     patternInputCam.value = '';
     patternInput.value = '';
@@ -2549,6 +2866,7 @@
     patternMeta = null;
     patternImg = null;
     analysisPatternImg = null;
+    patternRev++;
     lastEstimate = null;
     try { localStorage.removeItem(PATTERN_META_KEY); } catch (_) {}
     patternInput.value = '';
@@ -2640,7 +2958,7 @@
     recorder.onstop = () => {
       clearInterval(recTimerId);
       recBadge.classList.remove('on');
-      btnRecord.textContent = '● 투구 녹화 시작';
+      btnRecord.textContent = '● 녹화';
       btnRecord.classList.remove('recording');
       const blob = new Blob(recChunks, { type: recMime || 'video/webm' });
       if (recordedUrl) URL.revokeObjectURL(recordedUrl);
@@ -2655,7 +2973,7 @@
     recorder.start(250);
     recStartTime = Date.now();
     recBadge.classList.add('on');
-    btnRecord.textContent = '■ 녹화 종료하고 분석';
+    btnRecord.textContent = '■ 녹화 종료';
     btnRecord.classList.add('recording');
     recTimerId = setInterval(() => {
       const s = (Date.now() - recStartTime) / 1000;
@@ -3342,7 +3660,7 @@
     const id = String(Date.now());
     const record = {
       id,
-      version: '0.2.2',
+      version: '0.2.3',
       createdAt: new Date().toISOString(),
       hand,
       ball: ballName.value.trim(),
@@ -3395,7 +3713,7 @@
     for (let i = 0; i < 10; i++) frames.push(normalizeFrame(src[i]));
     return {
       id: String(g.id),
-      version: '0.2.2',
+      version: '0.2.3',
       createdAt: typeof g.createdAt === 'string' ? g.createdAt : new Date().toISOString(),
       updatedAt: typeof g.updatedAt === 'string' ? g.updatedAt : new Date().toISOString(),
       title: typeof g.title === 'string' ? g.title.slice(0, 80) : '',
@@ -3849,10 +4167,10 @@
 
   function buildTextLog() {
     const g = getActiveGame(false);
-    if (!g) return '🎳 마이볼링 Live v0.2.2 · 게임 로그 — 기록된 게임이 없습니다.';
+    if (!g) return '🎳 마이볼링 Live v0.2.3 · 게임 로그 — 기록된 게임이 없습니다.';
     const s = computeGameSummary(g);
     const L = [];
-    L.push('🎳 마이볼링 Live v0.2.2 · 게임 로그');
+    L.push('🎳 마이볼링 Live v0.2.3 · 게임 로그');
     L.push('게임: ' + (g.title || '(제목 없음)'));
     L.push('날짜: ' + (g.date || '-'));
     const metaParts = [];
@@ -4046,6 +4364,7 @@
       img.onload = () => {
         patternImg = img;
         analysisPatternImg = img;
+        patternRev++;
         syncPatternUI();
         updatePatternSummary();
         drawLane();
