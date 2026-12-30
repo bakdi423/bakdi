@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1013">
-<title>마이볼링 Live v0.2.1</title>
+<title>마이볼링 Live v0.2.2</title>
 <style>
   :root {
     --ground: #F6F7F9;
@@ -66,10 +66,11 @@
     top: 0;
     z-index: 30;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: calc(10px + var(--safe-top)) 16px 10px;
+    gap: 8px 12px;
+    padding: calc(8px + var(--safe-top)) 16px 8px;
     background: color-mix(in srgb, var(--ground) 88%, transparent);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
@@ -115,22 +116,29 @@
     font: inherit;
     font-size: 13px;
     font-weight: 600;
-    min-height: 36px;
-    padding: 0 13px;
+    min-height: 44px;
+    padding: 0 12px;
     border-radius: 999px;
     cursor: pointer;
+    white-space: nowrap;
   }
   .seg-tabs button.active {
     background: var(--key);
     color: var(--on-key);
+  }
+  @media (max-width: 640px) {
+    .topbar { padding: calc(8px + var(--safe-top)) 12px 8px; }
+    .brand h1 { font-size: 16px; }
+    .seg-tabs { width: 100%; }
+    .seg-tabs button { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 13px; }
   }
 
   /* ---------- Camera view ---------- */
   .camera-view {
     position: relative;
     width: 100%;
-    height: calc(100vh - 58px - var(--safe-top));
-    height: calc(100dvh - 58px - var(--safe-top));
+    height: calc(100vh - var(--topbar-h, 62px));
+    height: calc(100dvh - var(--topbar-h, 62px));
     background: #0E1013;
     overflow: hidden;
   }
@@ -621,18 +629,200 @@
     padding: 10px 12px;
   }
   .pattern-summary .sub { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: var(--quiet); }
+
+  /* ---------- Game Log (v0.2.2) ---------- */
+  #viewGameLog { display: flex; flex-direction: column; gap: 14px; }
+  .gl-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (min-width: 640px) {
+    .gl-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .gl-stat {
+    background: var(--fill);
+    border-radius: var(--radius-part);
+    padding: 10px 12px;
+    min-width: 0;
+  }
+  .gl-stat .k { font-size: 11.5px; font-weight: 600; color: var(--quiet); }
+  .gl-stat .v {
+    margin-top: 3px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .gl-stat .v.small { font-size: 13.5px; }
+
+  .gl-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+    margin-top: 12px;
+  }
+  .gl-toolbar .field { flex: 1 1 220px; }
+  .gl-toolbar .field select { min-width: 0; }
+
+  .gl-confirm {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border-radius: var(--radius-part);
+    background: color-mix(in srgb, var(--red) 10%, var(--fill));
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .gl-confirm .btn-row { flex-shrink: 0; }
+
+  .gl-meta { margin-top: 12px; }
+
+  .gl-table { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  #frameRows { display: flex; flex-direction: column; gap: 8px; }
+  .fr-head { display: none; }
+  .fr-row {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .fr-label {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .fr-label .fr-badge { font-size: 11px; font-weight: 600; color: var(--quiet); }
+  .fr-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .fr-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .fr-field > span { font-size: 11.5px; font-weight: 600; color: var(--quiet); }
+  .fr-field[data-field="result"],
+  .fr-field[data-field="memo"] { grid-column: 1 / -1; }
+  .fr-input {
+    appearance: none;
+    border: 0;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    outline: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .fr-input:focus { box-shadow: 0 0 0 2px var(--key); }
+  .res-pills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .res-pill {
+    appearance: none;
+    border: 0;
+    background: var(--card);
+    color: var(--quiet);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    min-height: 44px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px;
+  }
+  .res-pill.active { background: var(--key); color: var(--on-key); }
+  .res-pill:active { transform: scale(.96); }
+
+  @media (min-width: 840px) {
+    .gl-table, #frameRows { gap: 6px; }
+    .fr-head,
+    .fr-row {
+      display: grid;
+      grid-template-columns: 44px repeat(5, minmax(0, 1fr)) 176px minmax(0, 1fr) minmax(0, 1.3fr);
+      gap: 6px;
+      align-items: center;
+      padding: 8px 12px;
+    }
+    .fr-head {
+      padding-top: 0;
+      padding-bottom: 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--quiet);
+    }
+    .fr-row { border-radius: 12px; }
+    .fr-label { font-size: 13px; }
+    .fr-label .fr-badge { display: none; }
+    .fr-fields { display: contents; }
+    .fr-field { gap: 0; }
+    .fr-field > span { display: none; }
+    .fr-field[data-field="stance"] { grid-column: 2; grid-row: 1; }
+    .fr-field[data-field="aim"] { grid-column: 3; grid-row: 1; }
+    .fr-field[data-field="bp"] { grid-column: 4; grid-row: 1; }
+    .fr-field[data-field="bpFt"] { grid-column: 5; grid-row: 1; }
+    .fr-field[data-field="speed"] { grid-column: 6; grid-row: 1; }
+    .fr-field[data-field="result"] { grid-column: 7; grid-row: 1; }
+    .fr-field[data-field="ball"] { grid-column: 8; grid-row: 1; }
+    .fr-field[data-field="memo"] { grid-column: 9; grid-row: 1; }
+    .fr-input { min-height: 40px; }
+    .res-pill { min-height: 40px; font-size: 14px; }
+  }
+
+  .gl-empty {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--quiet);
+    font-size: 14px;
+    line-height: 1.55;
+    margin-top: 12px;
+  }
+  .gl-empty .btn { margin-top: 12px; }
+  .gl-export { margin-top: 14px; }
+  .gl-export-note { margin-top: 8px; font-size: 12px; color: var(--quiet); line-height: 1.45; }
+
+  .log-add-box {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: var(--radius-part);
+    background: var(--fill);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .log-add-box .form-grid { margin-top: 0; }
+  .log-add-box .field input,
+  .log-add-box .field select { background: var(--card); }
+  .log-add-title { font-size: 14px; font-weight: 700; }
+  .log-add-note { margin-top: 3px; font-size: 12px; color: var(--quiet); line-height: 1.45; }
 </style>
 </head>
 <body>
 
 <header class="topbar">
   <div class="brand">
-    <h1>🎳 마이볼링 Live<span class="version-tag">v0.2.1</span></h1>
+    <h1>🎳 마이볼링 Live<span class="version-tag">v0.2.2</span></h1>
   </div>
   <nav class="seg-tabs" aria-label="화면 전환">
     <button type="button" id="tabCamera" class="active">카메라</button>
     <button type="button" id="tabAnalyze">분석</button>
     <button type="button" id="tabHistory">기록 (<span id="historyCount">0</span>)</button>
+    <button type="button" id="tabGameLog">게임 로그</button>
   </nav>
 </header>
 
@@ -816,6 +1006,33 @@
         </div>
       </div>
 
+      <div class="log-add-box" id="logAddBox">
+        <div>
+          <div class="log-add-title">게임 로그에 추가</div>
+          <div class="log-add-note">지금 분석한 궤적·BP·구속을 활성 게임의 프레임에 기록해요. 에이밍은 15ft 화살표 지점 보드로 보간합니다.</div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="logAddFrame">프레임</label>
+            <select id="logAddFrame"></select>
+          </div>
+          <div class="field">
+            <label for="logAddStance">발위치(스탠스 보드, 선택)</label>
+            <input type="text" id="logAddStance" inputmode="decimal" placeholder="예: 20" autocomplete="off">
+          </div>
+          <div class="field full">
+            <label>결과</label>
+            <div class="res-pills" id="logAddResult" role="group" aria-label="결과 선택">
+              <button type="button" class="res-pill" data-res="X" aria-label="스트라이크" aria-pressed="false">X</button>
+              <button type="button" class="res-pill" data-res="/" aria-label="스페어" aria-pressed="false">/</button>
+              <button type="button" class="res-pill" data-res="-" aria-label="오픈" aria-pressed="false">-</button>
+              <button type="button" class="res-pill active" data-res="" aria-label="미입력" aria-pressed="true">·</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn primary" id="btnAddToLog" style="width:100%;">＋ 게임 로그에 추가</button>
+      </div>
+
       <div class="mode-hint" style="margin-top:12px;">
         <strong>속도 계산:</strong> 파울 통과 시각과 핀 접촉 시각을 찍으면 공식 레인 길이 18.288m(60ft) 기준으로 km/h가 자동 계산됩니다.
       </div>
@@ -829,6 +1046,110 @@
       <span class="card-note">항목을 누르면 도면에 다시 표시됩니다</span>
     </div>
     <div id="shotList" class="shot-list"></div>
+  </section>
+
+  <!-- Game Log View (v0.2.2) -->
+  <section id="viewGameLog" class="hidden" aria-label="게임 로그">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">게임 로그 · 요약</h2>
+        <span class="card-note">1F~10F 프레임별 스탠스·에이밍·BP 기록</span>
+      </div>
+      <div class="gl-summary">
+        <div class="gl-stat">
+          <div class="k">기록된 프레임</div>
+          <div class="v" id="sumFrames">0/10</div>
+        </div>
+        <div class="gl-stat">
+          <div class="k">결과 (X · / · -)</div>
+          <div class="v" id="sumResults">X 0 · / 0 · - 0</div>
+        </div>
+        <div class="gl-stat">
+          <div class="k">평균 구속</div>
+          <div class="v" id="sumAvgSpeed">--</div>
+        </div>
+        <div class="gl-stat">
+          <div class="k">자주 쓴 에이밍 → BP</div>
+          <div class="v small" id="sumFlow">--</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">게임 정보 · 1~10 프레임 로그</h2>
+        <div class="btn-row">
+          <button type="button" class="btn small primary" id="btnNewGame">＋ 새 게임 시작</button>
+          <button type="button" class="btn small danger" id="btnDeleteGame">현재 게임 삭제</button>
+        </div>
+      </div>
+
+      <div class="gl-toolbar">
+        <div class="field">
+          <label for="gameSelect">게임 선택</label>
+          <select id="gameSelect"></select>
+        </div>
+      </div>
+      <div class="card-note" style="margin-top:8px;">새 게임을 시작하면 분석 탭에 저장된 오일 패턴의 패턴명·오일 길이가 자동으로 채워집니다. 입력 내용은 자동 저장돼요.</div>
+
+      <div class="gl-confirm hidden" id="deleteConfirm">
+        <span id="deleteConfirmText">이 게임을 삭제할까요? 삭제하면 되돌릴 수 없어요.</span>
+        <div class="btn-row">
+          <button type="button" class="btn small danger" id="btnConfirmDelete">삭제</button>
+          <button type="button" class="btn small" id="btnCancelDelete">취소</button>
+        </div>
+      </div>
+
+      <div class="gl-empty hidden" id="gameEmpty">
+        아직 게임 로그가 없어요.<br>새 게임을 시작하거나 분석 탭에서 <b>게임 로그에 추가</b>를 눌러 보세요.
+        <div><button type="button" class="btn primary" id="btnNewGame2">＋ 새 게임 시작</button></div>
+      </div>
+
+      <div id="gameBody" class="hidden">
+        <div class="form-grid gl-meta">
+          <div class="field full">
+            <label for="gameTitle">게임 제목</label>
+            <input type="text" id="gameTitle" placeholder="예: 2026-12-31 1게임" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="gameDate">날짜</label>
+            <input type="date" id="gameDate">
+          </div>
+          <div class="field">
+            <label for="gamePattern">패턴명</label>
+            <input type="text" id="gamePattern" placeholder="예: 26 Time 4" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="gameOilFt">오일 길이 (ft)</label>
+            <input type="number" id="gameOilFt" min="0" max="60" step="0.5" inputmode="decimal" placeholder="예: 44">
+          </div>
+          <div class="field">
+            <label for="gameLane">레인 번호 (선택)</label>
+            <input type="text" id="gameLane" inputmode="numeric" placeholder="예: 7" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="gameBall">사용 볼</label>
+            <input type="text" id="gameBall" placeholder="예: 하이로드" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="gl-table" id="frameTable">
+          <div class="fr-head" aria-hidden="true">
+            <span>프레임</span><span>발위치</span><span>에이밍</span><span>BP(보드)</span><span>BP(ft)</span><span>구속(km/h)</span><span>결과</span><span>볼</span><span>메모</span>
+          </div>
+          <div id="frameRows"></div>
+        </div>
+
+        <div class="gl-export">
+          <div class="btn-row">
+            <button type="button" class="btn small primary" id="btnExportCsv">⬇ CSV 파일 다운로드</button>
+            <button type="button" class="btn small" id="btnExportTxt">⬇ 텍스트(.txt) 로그 다운로드</button>
+            <button type="button" class="btn small" id="btnCopyLog">📋 클립보드 복사</button>
+          </div>
+          <div class="gl-export-note" id="exportNote">CSV는 UTF-8(BOM)으로 저장되어 Excel·구글 시트에서 한글이 깨지지 않습니다. 텍스트 로그는 카카오톡 공유·메모용으로 좋아요.</div>
+        </div>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -891,7 +1212,7 @@
   ];
 
   // ===== State =====
-  let view = 'camera'; // camera | analyze | history
+  let view = 'camera'; // camera | analyze | history | gamelog
   let hand = localStorage.getItem('setting:hand') || 'right';
   let fps = Number(localStorage.getItem('setting:fps') || 30);
 
@@ -963,9 +1284,11 @@
   const tabCamera = $('tabCamera');
   const tabAnalyze = $('tabAnalyze');
   const tabHistory = $('tabHistory');
+  const tabGameLog = $('tabGameLog');
   const viewCamera = $('viewCamera');
   const viewAnalyze = $('viewAnalyze');
   const viewHistory = $('viewHistory');
+  const viewGameLog = $('viewGameLog');
   const historyCount = $('historyCount');
 
   const videoEl = $('videoEl');
@@ -1034,6 +1357,36 @@
   const btnSaveShot = $('btnSaveShot');
   const shotList = $('shotList');
   const toastEl = $('toast');
+
+  // Game Log refs (v0.2.2)
+  const sumFrames = $('sumFrames');
+  const sumResults = $('sumResults');
+  const sumAvgSpeed = $('sumAvgSpeed');
+  const sumFlow = $('sumFlow');
+  const btnNewGame = $('btnNewGame');
+  const btnNewGame2 = $('btnNewGame2');
+  const btnDeleteGame = $('btnDeleteGame');
+  const gameSelect = $('gameSelect');
+  const deleteConfirm = $('deleteConfirm');
+  const deleteConfirmText = $('deleteConfirmText');
+  const btnConfirmDelete = $('btnConfirmDelete');
+  const btnCancelDelete = $('btnCancelDelete');
+  const gameEmpty = $('gameEmpty');
+  const gameBody = $('gameBody');
+  const gameTitle = $('gameTitle');
+  const gameDate = $('gameDate');
+  const gamePattern = $('gamePattern');
+  const gameOilFt = $('gameOilFt');
+  const gameLane = $('gameLane');
+  const gameBall = $('gameBall');
+  const frameRows = $('frameRows');
+  const btnExportCsv = $('btnExportCsv');
+  const btnExportTxt = $('btnExportTxt');
+  const btnCopyLog = $('btnCopyLog');
+  const logAddFrame = $('logAddFrame');
+  const logAddStance = $('logAddStance');
+  const logAddResult = $('logAddResult');
+  const btnAddToLog = $('btnAddToLog');
 
   let toastTimer = null;
   function toast(msg) {
@@ -1150,9 +1503,11 @@
     tabCamera.classList.toggle('active', which === 'camera');
     tabAnalyze.classList.toggle('active', which === 'analyze');
     tabHistory.classList.toggle('active', which === 'history');
+    tabGameLog.classList.toggle('active', which === 'gamelog');
     viewCamera.classList.toggle('hidden', which !== 'camera');
     viewAnalyze.classList.toggle('hidden', which !== 'analyze');
     viewHistory.classList.toggle('hidden', which !== 'history');
+    viewGameLog.classList.toggle('hidden', which !== 'gamelog');
     if (which === 'camera') {
       startCamera();
       startCamLoop();
@@ -1160,18 +1515,23 @@
       stopCamLoop();
     }
     if (which === 'history') renderHistory();
+    if (which === 'gamelog') { renderGameLog(); syncLogAddFrameSelect(true); }
     const heroCard = $('heroCard');
     if (heroCard) heroCard.classList.toggle('hidden', which !== 'analyze');
-    if (which === 'analyze' && videoLoaded) {
-      setMode(mode);
-      updateMetricsUI();
-      drawAnalyzeOverlay();
+    if (which === 'analyze') {
+      syncLogAddFrameSelect(true);
+      if (videoLoaded) {
+        setMode(mode);
+        updateMetricsUI();
+        drawAnalyzeOverlay();
+      }
     }
     window.scrollTo(0, 0);
   }
   tabCamera.addEventListener('click', () => showView('camera'));
   tabAnalyze.addEventListener('click', () => showView('analyze'));
   tabHistory.addEventListener('click', () => showView('history'));
+  tabGameLog.addEventListener('click', () => showView('gamelog'));
 
   // ===== Camera =====
   function cameraUnavailableText() {
@@ -1270,8 +1630,16 @@
     camCanvas.width = Math.round(w * dpr);
     camCanvas.height = Math.round(h * dpr);
   }
-  window.addEventListener('resize', () => { sizeCamCanvas(); sizeAnalyzeCanvas(); });
-  window.addEventListener('orientationchange', () => setTimeout(() => { sizeCamCanvas(); }, 250));
+  window.addEventListener('resize', () => { sizeCamCanvas(); sizeAnalyzeCanvas(); syncTopbarHeight(); });
+  window.addEventListener('orientationchange', () => setTimeout(() => { sizeCamCanvas(); syncTopbarHeight(); }, 250));
+  window.addEventListener('load', syncTopbarHeight);
+
+  function syncTopbarHeight() {
+    const tb = document.querySelector('.topbar');
+    if (!tb) return;
+    document.documentElement.style.setProperty('--topbar-h', tb.offsetHeight + 'px');
+  }
+  syncTopbarHeight();
 
   // Device leveling (optional)
   if (window.DeviceOrientationEvent) {
@@ -2974,7 +3342,7 @@
     const id = String(Date.now());
     const record = {
       id,
-      version: '0.2.1',
+      version: '0.2.2',
       createdAt: new Date().toISOString(),
       hand,
       ball: ballName.value.trim(),
@@ -2989,6 +3357,677 @@
     localStorage.setItem('shot:' + id, JSON.stringify(record));
     renderHistory();
     toast('투구 기록을 저장했어요!');
+  });
+
+  // ===== Game Log: 1–10 Frame Game Log + CSV/TXT export (v0.2.2) =====
+  const GAME_PREFIX = 'game:';
+  const GAME_ACTIVE_KEY = 'game:activeId';
+  const GAME_FIELDS = ['stance', 'aim', 'bp', 'bpFt', 'speed', 'result', 'ball', 'memo'];
+  let activeGame = null;
+  let logAddResValue = '';
+
+  function localDateStr(d) {
+    d = d || new Date();
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function emptyFrame() {
+    return { stance: '', aim: '', bp: '', bpFt: '', speed: '', result: '', ball: '', memo: '' };
+  }
+
+  function normalizeFrame(f) {
+    const out = emptyFrame();
+    if (f && typeof f === 'object') {
+      GAME_FIELDS.forEach(k => {
+        const v = f[k];
+        out[k] = (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, 120) : '';
+      });
+      if (['', 'X', '/', '-'].indexOf(out.result) < 0) out.result = '';
+    }
+    return out;
+  }
+
+  function normalizeGame(g) {
+    if (!g || typeof g !== 'object' || g.id === undefined || g.id === null || g.id === '') return null;
+    const frames = [];
+    const src = Array.isArray(g.frames) ? g.frames : [];
+    for (let i = 0; i < 10; i++) frames.push(normalizeFrame(src[i]));
+    return {
+      id: String(g.id),
+      version: '0.2.2',
+      createdAt: typeof g.createdAt === 'string' ? g.createdAt : new Date().toISOString(),
+      updatedAt: typeof g.updatedAt === 'string' ? g.updatedAt : new Date().toISOString(),
+      title: typeof g.title === 'string' ? g.title.slice(0, 80) : '',
+      date: typeof g.date === 'string' ? g.date.slice(0, 10) : localDateStr(),
+      pattern: typeof g.pattern === 'string' ? g.pattern.slice(0, 80) : '',
+      oilFt: (g.oilFt === '' || g.oilFt === null || g.oilFt === undefined) ? '' : String(g.oilFt).slice(0, 8),
+      lane: typeof g.lane === 'string' ? g.lane.slice(0, 20) : '',
+      ball: typeof g.ball === 'string' ? g.ball.slice(0, 60) : '',
+      frames
+    };
+  }
+
+  function getAllGames() {
+    const games = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || k.indexOf(GAME_PREFIX) !== 0 || k === GAME_ACTIVE_KEY) continue;
+      try {
+        const g = normalizeGame(JSON.parse(localStorage.getItem(k)));
+        if (g) games.push(g);
+      } catch (_) {}
+    }
+    return games.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  }
+
+  function setActiveGameId(id) {
+    try {
+      if (id) localStorage.setItem(GAME_ACTIVE_KEY, id);
+      else localStorage.removeItem(GAME_ACTIVE_KEY);
+    } catch (_) {}
+  }
+
+  function getActiveGameId() {
+    let id = null;
+    try { id = localStorage.getItem(GAME_ACTIVE_KEY); } catch (_) {}
+    if (id) {
+      try { if (localStorage.getItem(GAME_PREFIX + id)) return id; } catch (_) {}
+    }
+    const all = getAllGames();
+    if (all.length > 0) { id = all[0].id; setActiveGameId(id); return id; }
+    return null;
+  }
+
+  function loadGame(id) {
+    if (!id) return null;
+    try {
+      const raw = localStorage.getItem(GAME_PREFIX + id);
+      return raw ? normalizeGame(JSON.parse(raw)) : null;
+    } catch (_) { return null; }
+  }
+
+  function saveGame(game) {
+    if (!game) return false;
+    game.updatedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(GAME_PREFIX + game.id, JSON.stringify(game));
+      return true;
+    } catch (_) {
+      toast('저장 공간이 부족해 게임 로그를 저장하지 못했어요.');
+      return false;
+    }
+  }
+
+  function getActiveGame(create) {
+    if (activeGame) return activeGame;
+    const g = loadGame(getActiveGameId());
+    if (!g && create) return makeNewGame();
+    activeGame = g;
+    return g;
+  }
+
+  function makeNewGame() {
+    const all = getAllGames();
+    const today = localDateStr();
+    const titles = new Set(all.map(g => g.title));
+    let n = all.filter(g => g.date === today).length + 1;
+    let title = today + ' ' + n + '게임';
+    while (titles.has(title)) { n++; title = today + ' ' + n + '게임'; }
+    const id = String(Date.now()) + '-' + Math.floor(Math.random() * 1000);
+    const oil = patternLengthFt();
+    const g = normalizeGame({
+      id,
+      title,
+      date: today,
+      pattern: (patternMeta && patternMeta.name) ? patternMeta.name : '',
+      oilFt: oil !== null ? String(oil) : '',
+      lane: '',
+      ball: ballName.value.trim(),
+      frames: []
+    });
+    saveGame(g);
+    setActiveGameId(g.id);
+    activeGame = g;
+    return g;
+  }
+
+  function parseNum(v) {
+    if (v === null || v === undefined) return null;
+    const s = String(v).trim();
+    if (!s) return null;
+    const n = parseFloat(s);
+    return isFinite(n) ? n : null;
+  }
+
+  function fmtBoardNum(n) {
+    if (n === null || n === undefined || !isFinite(n)) return '';
+    const r = Math.round(n * 10) / 10;
+    return (Math.abs(r - Math.round(r)) < 0.05) ? String(Math.round(r)) : r.toFixed(1);
+  }
+
+  function frameIsFilled(f) {
+    return GAME_FIELDS.some(k => String(f[k] || '').trim() !== '');
+  }
+
+  function nextEmptyFrameIndex(game) {
+    if (!game) return 0;
+    for (let i = 0; i < 10; i++) if (!frameIsFilled(game.frames[i])) return i;
+    return 9;
+  }
+
+  // Interpolate ball board at the 15ft arrow line from tracked trajectory points
+  function boardAtFeet(pts, targetFt) {
+    if (!pts || pts.length === 0) return null;
+    const s = pts.filter(p => p && typeof p.feet === 'number' && typeof p.board === 'number' && isFinite(p.feet) && isFinite(p.board))
+      .sort((a, b) => a.feet - b.feet);
+    if (s.length === 0) return null;
+    for (const p of s) if (Math.abs(p.feet - targetFt) < 0.05) return p.board;
+    for (let i = 0; i < s.length - 1; i++) {
+      const a = s[i], b = s[i + 1];
+      if (a.feet <= targetFt && targetFt <= b.feet && b.feet > a.feet) {
+        const t = (targetFt - a.feet) / (b.feet - a.feet);
+        return a.board + (b.board - a.board) * t;
+      }
+    }
+    let nearest = s[0];
+    for (const p of s) if (Math.abs(p.feet - targetFt) < Math.abs(nearest.feet - targetFt)) nearest = p;
+    return Math.abs(nearest.feet - targetFt) <= 12 ? nearest.board : null;
+  }
+
+  function computeGameSummary(game) {
+    const out = { filled: 0, x: 0, sp: 0, op: 0, avgSpeed: null, speedCount: 0, flow: null, flowCount: 0 };
+    if (!game) return out;
+    const speeds = [];
+    const pairs = new Map();
+    const aims = new Map();
+    const bps = new Map();
+    const bump = (map, k) => map.set(k, (map.get(k) || 0) + 1);
+    game.frames.forEach(f => {
+      if (frameIsFilled(f)) out.filled++;
+      if (f.result === 'X') out.x++;
+      else if (f.result === '/') out.sp++;
+      else if (f.result === '-') out.op++;
+      const sp = parseNum(f.speed);
+      if (sp !== null) speeds.push(sp);
+      const a = parseNum(f.aim);
+      const b = parseNum(f.bp);
+      if (a !== null && b !== null) bump(pairs, fmtBoardNum(a) + '→' + fmtBoardNum(b));
+      if (a !== null) bump(aims, fmtBoardNum(a));
+      if (b !== null) bump(bps, fmtBoardNum(b));
+    });
+    if (speeds.length > 0) {
+      out.avgSpeed = speeds.reduce((s, v) => s + v, 0) / speeds.length;
+      out.speedCount = speeds.length;
+    }
+    const top = map => {
+      let bestK = null, bestC = 0;
+      map.forEach((c, k) => { if (c > bestC) { bestC = c; bestK = k; } });
+      return bestK !== null ? { key: bestK, count: bestC } : null;
+    };
+    const fp = top(pairs);
+    if (fp) {
+      const parts = fp.key.split('→');
+      out.flow = '에이밍 ' + parts[0] + ' → BP ' + parts[1];
+      out.flowCount = fp.count;
+    } else {
+      const ta = top(aims), tb = top(bps);
+      if (ta || tb) {
+        out.flow = (ta ? '에이밍 ' + ta.key : '') + (ta && tb ? ' · ' : '') + (tb ? 'BP ' + tb.key : '');
+        out.flowCount = Math.max(ta ? ta.count : 0, tb ? tb.count : 0);
+      }
+    }
+    return out;
+  }
+
+  function updateGameSummaryUI(game) {
+    const s = computeGameSummary(game);
+    if (sumFrames) sumFrames.textContent = s.filled + '/10';
+    if (sumResults) sumResults.textContent = 'X ' + s.x + ' · / ' + s.sp + ' · - ' + s.op;
+    if (sumAvgSpeed) sumAvgSpeed.textContent = s.avgSpeed !== null ? s.avgSpeed.toFixed(1) + ' km/h' : '--';
+    if (sumFlow) sumFlow.textContent = s.flow ? s.flow + (s.flowCount > 1 ? ' (' + s.flowCount + '회)' : '') : '--';
+  }
+
+  const FRAME_FIELD_DEFS = [
+    { key: 'stance', label: '발위치', placeholder: '예: 20', mode: 'decimal' },
+    { key: 'aim', label: '에이밍', placeholder: '예: 12', mode: 'decimal' },
+    { key: 'bp', label: 'BP(보드)', placeholder: '예: 8', mode: 'decimal' },
+    { key: 'bpFt', label: 'BP(ft)', placeholder: '예: 42', mode: 'decimal' },
+    { key: 'speed', label: '구속(km/h)', placeholder: '예: 26.4', mode: 'decimal' },
+    { key: 'ball', label: '볼', placeholder: '예: 하이로드', mode: 'text' },
+    { key: 'result', label: '결과', type: 'result' },
+    { key: 'memo', label: '메모', placeholder: '짧은 메모', mode: 'text' }
+  ];
+
+  const RESULT_OPTIONS = [['X', '스트라이크'], ['/', '스페어'], ['-', '오픈'], ['', '미입력']];
+
+  function buildFrameRows(game) {
+    frameRows.innerHTML = '';
+    game.frames.forEach((f, idx) => {
+      const row = document.createElement('div');
+      row.className = 'fr-row';
+      row.dataset.frame = String(idx + 1);
+
+      const label = document.createElement('div');
+      label.className = 'fr-label';
+      const numEl = document.createElement('span');
+      numEl.textContent = (idx + 1) + 'F';
+      const badge = document.createElement('span');
+      badge.className = 'fr-badge';
+      badge.textContent = frameIsFilled(f) ? '기록됨' : '비어 있음';
+      label.appendChild(numEl);
+      label.appendChild(badge);
+      row.appendChild(label);
+
+      const fields = document.createElement('div');
+      fields.className = 'fr-fields';
+      FRAME_FIELD_DEFS.forEach(def => {
+        const wrap = document.createElement('div');
+        wrap.className = 'fr-field';
+        wrap.dataset.field = def.key;
+        const cap = document.createElement('span');
+        cap.textContent = def.label;
+        wrap.appendChild(cap);
+        if (def.type === 'result') {
+          const pills = document.createElement('div');
+          pills.className = 'res-pills';
+          pills.dataset.frame = String(idx);
+          pills.setAttribute('role', 'group');
+          pills.setAttribute('aria-label', (idx + 1) + 'F 결과');
+          RESULT_OPTIONS.forEach(([val, aria]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            const on = f.result === val;
+            b.className = 'res-pill' + (on ? ' active' : '');
+            b.dataset.res = val;
+            b.setAttribute('aria-label', (idx + 1) + 'F ' + aria);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.textContent = val === '' ? '·' : val;
+            pills.appendChild(b);
+          });
+          wrap.appendChild(pills);
+        } else {
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'fr-input';
+          inp.autocomplete = 'off';
+          inp.placeholder = def.placeholder || '';
+          if (def.mode === 'decimal') inp.inputMode = 'decimal';
+          inp.dataset.field = def.key;
+          inp.dataset.frame = String(idx);
+          inp.setAttribute('aria-label', (idx + 1) + 'F ' + def.label);
+          inp.value = f[def.key] || '';
+          wrap.appendChild(inp);
+        }
+        fields.appendChild(wrap);
+      });
+      row.appendChild(fields);
+      frameRows.appendChild(row);
+    });
+  }
+
+  function gameOptionLabel(g) {
+    const s = computeGameSummary(g);
+    return (g.title || g.date || '제목 없음') + ' (' + s.filled + '/10)';
+  }
+
+  function updateGameOptionLabel() {
+    if (!activeGame) return;
+    const opt = Array.from(gameSelect.options).find(o => o.value === activeGame.id);
+    if (opt) opt.textContent = gameOptionLabel(activeGame);
+  }
+
+  function updateFrameBadge(idx) {
+    if (!activeGame || !frameRows) return;
+    const row = frameRows.querySelector('.fr-row[data-frame="' + (idx + 1) + '"]');
+    if (!row) return;
+    const badge = row.querySelector('.fr-badge');
+    if (badge) badge.textContent = frameIsFilled(activeGame.frames[idx]) ? '기록됨' : '비어 있음';
+  }
+
+  function renderGameLog() {
+    const games = getAllGames();
+    if (!activeGame || !games.some(g => g.id === activeGame.id)) {
+      activeGame = loadGame(getActiveGameId());
+    }
+    gameSelect.innerHTML = '';
+    if (games.length === 0) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = '게임 없음';
+      gameSelect.appendChild(opt);
+      gameSelect.disabled = true;
+    } else {
+      gameSelect.disabled = false;
+      games.forEach(g => {
+        const opt = document.createElement('option');
+        opt.value = g.id;
+        opt.textContent = gameOptionLabel(g);
+        gameSelect.appendChild(opt);
+      });
+      if (activeGame) gameSelect.value = activeGame.id;
+    }
+    deleteConfirm.classList.add('hidden');
+    btnDeleteGame.disabled = !activeGame;
+
+    const has = !!activeGame;
+    gameEmpty.classList.toggle('hidden', has);
+    gameBody.classList.toggle('hidden', !has);
+    if (has) {
+      gameTitle.value = activeGame.title;
+      gameDate.value = activeGame.date;
+      gamePattern.value = activeGame.pattern;
+      gameOilFt.value = activeGame.oilFt;
+      gameLane.value = activeGame.lane;
+      gameBall.value = activeGame.ball;
+      buildFrameRows(activeGame);
+    } else {
+      frameRows.innerHTML = '';
+    }
+    updateGameSummaryUI(activeGame);
+    syncLogAddFrameSelect(true);
+  }
+
+  function onNewGameClick() {
+    const g = makeNewGame();
+    renderGameLog();
+    toast('새 게임을 시작했어요 · ' + g.title);
+  }
+  btnNewGame.addEventListener('click', onNewGameClick);
+  btnNewGame2.addEventListener('click', onNewGameClick);
+
+  gameSelect.addEventListener('change', () => {
+    activeGame = loadGame(gameSelect.value);
+    setActiveGameId(activeGame ? activeGame.id : null);
+    renderGameLog();
+  });
+
+  btnDeleteGame.addEventListener('click', () => {
+    if (!activeGame) return;
+    deleteConfirmText.textContent = '“' + (activeGame.title || activeGame.date) + '” 게임을 삭제할까요? 삭제하면 되돌릴 수 없어요.';
+    deleteConfirm.classList.remove('hidden');
+  });
+  btnCancelDelete.addEventListener('click', () => deleteConfirm.classList.add('hidden'));
+  btnConfirmDelete.addEventListener('click', () => {
+    if (!activeGame) return;
+    const doomed = activeGame;
+    try { localStorage.removeItem(GAME_PREFIX + doomed.id); } catch (_) {}
+    activeGame = null;
+    const rest = getAllGames();
+    if (rest.length > 0) { activeGame = rest[0]; setActiveGameId(activeGame.id); }
+    else { setActiveGameId(null); }
+    deleteConfirm.classList.add('hidden');
+    renderGameLog();
+    toast('게임을 삭제했어요.');
+  });
+
+  function bindGameMetaInput(el, key) {
+    if (!el) return;
+    const handler = () => {
+      const g = getActiveGame(false);
+      if (!g) return;
+      const max = (key === 'title' || key === 'pattern') ? 80 : 60;
+      g[key] = String(el.value || '').slice(0, max);
+      saveGame(g);
+      if (key === 'title' || key === 'date') updateGameOptionLabel();
+    };
+    el.addEventListener('input', handler);
+    if (key === 'date') el.addEventListener('change', handler);
+  }
+  bindGameMetaInput(gameTitle, 'title');
+  bindGameMetaInput(gameDate, 'date');
+  bindGameMetaInput(gamePattern, 'pattern');
+  bindGameMetaInput(gameOilFt, 'oilFt');
+  bindGameMetaInput(gameLane, 'lane');
+  bindGameMetaInput(gameBall, 'ball');
+
+  frameRows.addEventListener('input', e => {
+    const t = e.target;
+    if (!t || !t.classList || !t.classList.contains('fr-input')) return;
+    const g = getActiveGame(false);
+    if (!g) return;
+    const idx = Number(t.dataset.frame);
+    const key = t.dataset.field;
+    if (!(idx >= 0 && idx < 10) || GAME_FIELDS.indexOf(key) < 0) return;
+    g.frames[idx][key] = String(t.value || '').slice(0, 120);
+    saveGame(g);
+    updateGameSummaryUI(g);
+    updateFrameBadge(idx);
+    updateGameOptionLabel();
+  });
+
+  frameRows.addEventListener('click', e => {
+    const btn = e.target && e.target.closest ? e.target.closest('.res-pill') : null;
+    if (!btn || !frameRows.contains(btn)) return;
+    const pills = btn.closest('.res-pills');
+    if (!pills) return;
+    const idx = Number(pills.dataset.frame);
+    const g = getActiveGame(false);
+    if (!g || !(idx >= 0 && idx < 10)) return;
+    const val = btn.dataset.res || '';
+    g.frames[idx].result = val;
+    saveGame(g);
+    Array.from(pills.querySelectorAll('.res-pill')).forEach(p => {
+      const on = (p.dataset.res || '') === val;
+      p.classList.toggle('active', on);
+      p.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    updateFrameBadge(idx);
+    updateGameSummaryUI(g);
+    updateGameOptionLabel();
+  });
+
+  // --- Export: CSV (UTF-8 BOM) / TXT / clipboard ---
+  function csvEscape(v) {
+    const s = (v === null || v === undefined) ? '' : String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function buildCsv() {
+    const g = getActiveGame(false);
+    const header = ['게임', '날짜', '패턴', '오일길이(ft)', '레인', '프레임', '발위치(보드)', '에이밍(보드)', 'BP(보드)', 'BP(ft)', '구속(km/h)', '결과', '볼', '메모'];
+    const lines = [header.map(csvEscape).join(',')];
+    if (g) {
+      g.frames.forEach((f, i) => {
+        const row = [
+          g.title, g.date, g.pattern, g.oilFt, g.lane,
+          (i + 1) + 'F',
+          f.stance, f.aim, f.bp, f.bpFt, f.speed, f.result, f.ball, f.memo
+        ];
+        lines.push(row.map(csvEscape).join(','));
+      });
+    }
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+  }
+
+  function resultLabel(r) {
+    if (r === 'X') return '스트라이크(X)';
+    if (r === '/') return '스페어(/)';
+    if (r === '-') return '오픈(-)';
+    return '미입력';
+  }
+
+  function buildTextLog() {
+    const g = getActiveGame(false);
+    if (!g) return '🎳 마이볼링 Live v0.2.2 · 게임 로그 — 기록된 게임이 없습니다.';
+    const s = computeGameSummary(g);
+    const L = [];
+    L.push('🎳 마이볼링 Live v0.2.2 · 게임 로그');
+    L.push('게임: ' + (g.title || '(제목 없음)'));
+    L.push('날짜: ' + (g.date || '-'));
+    const metaParts = [];
+    if (g.pattern) metaParts.push('패턴 ' + g.pattern);
+    if (g.oilFt !== '') metaParts.push('오일 ' + g.oilFt + 'ft');
+    if (g.lane) metaParts.push('레인 ' + g.lane);
+    if (g.ball) metaParts.push('볼 ' + g.ball);
+    if (metaParts.length > 0) L.push(metaParts.join(' · '));
+    L.push('────────────────────');
+    g.frames.forEach((f, i) => {
+      if (!frameIsFilled(f)) { L.push((i + 1) + 'F | (기록 없음)'); return; }
+      const parts = [
+        '발위치 ' + (f.stance || '-'),
+        '에이밍 ' + (f.aim || '-'),
+        'BP ' + (f.bp || '-') + (f.bpFt !== '' ? '(' + f.bpFt + 'ft)' : ''),
+        (f.speed !== '' ? f.speed + ' km/h' : '구속 -'),
+        resultLabel(f.result)
+      ];
+      if (f.ball) parts.push('볼 ' + f.ball);
+      if (f.memo) parts.push('메모 ' + f.memo);
+      L.push((i + 1) + 'F | ' + parts.join(' | '));
+    });
+    L.push('────────────────────');
+    L.push('기록 ' + s.filled + '/10 · X ' + s.x + ' · / ' + s.sp + ' · - ' + s.op);
+    L.push('평균 구속: ' + (s.avgSpeed !== null ? s.avgSpeed.toFixed(1) + ' km/h' : '-'));
+    L.push('자주 쓴 흐름: ' + (s.flow ? s.flow + (s.flowCount > 1 ? ' (' + s.flowCount + '회)' : '') : '-'));
+    return L.join('\n');
+  }
+
+  function downloadTextFile(filename, content, mime) {
+    try {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (_) {}
+      }, 2000);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function gameFileBase() {
+    const g = getActiveGame(false);
+    const d = (g && g.date) ? g.date : localDateStr();
+    let name = 'mybowling-game-' + d;
+    const t = g && g.title ? g.title : '';
+    if (t) {
+      const safe = t.replace(/[\\/:*?"<>|\s]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+      if (safe && safe !== d) name += '-' + safe;
+    }
+    return name;
+  }
+
+  btnExportCsv.addEventListener('click', () => {
+    const g = getActiveGame(false);
+    if (!g) { toast('내보낼 게임이 없어요. 새 게임을 시작해 주세요.'); return; }
+    const ok = downloadTextFile(gameFileBase() + '.csv', buildCsv(), 'text/csv;charset=utf-8');
+    toast(ok ? 'CSV 파일을 내려받기 시작했어요.' : 'CSV 파일을 만들지 못했어요.');
+  });
+  btnExportTxt.addEventListener('click', () => {
+    const g = getActiveGame(false);
+    if (!g) { toast('내보낼 게임이 없어요. 새 게임을 시작해 주세요.'); return; }
+    const ok = downloadTextFile(gameFileBase() + '.txt', buildTextLog(), 'text/plain;charset=utf-8');
+    toast(ok ? '텍스트 로그를 내려받기 시작했어요.' : '텍스트 로그를 만들지 못했어요.');
+  });
+  btnCopyLog.addEventListener('click', async () => {
+    const g = getActiveGame(false);
+    if (!g) { toast('복사할 게임이 없어요. 새 게임을 시작해 주세요.'); return; }
+    const text = buildTextLog();
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch (_) {}
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      try {
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = document.execCommand('copy');
+      } catch (_) {}
+      document.body.removeChild(ta);
+    }
+    toast(ok ? '게임 로그를 클립보드에 복사했어요.' : '클립보드 복사에 실패했어요. 텍스트 로그를 내려받아 주세요.');
+  });
+
+  // --- One-tap auto-fill from Analysis screen ---
+  function syncLogAddFrameSelect(useNextEmpty) {
+    if (!logAddFrame) return;
+    const g = getActiveGame(false);
+    const prev = logAddFrame.value;
+    logAddFrame.innerHTML = '';
+    for (let i = 0; i < 10; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i + 1);
+      opt.textContent = (i + 1) + 'F' + (g && frameIsFilled(g.frames[i]) ? ' · 기록됨' : '');
+      logAddFrame.appendChild(opt);
+    }
+    if (useNextEmpty) {
+      logAddFrame.value = String(nextEmptyFrameIndex(g) + 1);
+    } else if (prev) {
+      logAddFrame.value = prev;
+    } else {
+      logAddFrame.value = '1';
+    }
+  }
+
+  function setLogAddResult(val) {
+    logAddResValue = val;
+    if (!logAddResult) return;
+    Array.from(logAddResult.querySelectorAll('.res-pill')).forEach(p => {
+      const on = (p.dataset.res || '') === val;
+      p.classList.toggle('active', on);
+      p.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  if (logAddResult) {
+    logAddResult.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('.res-pill') : null;
+      if (!btn || !logAddResult.contains(btn)) return;
+      setLogAddResult(btn.dataset.res || '');
+    });
+  }
+
+  btnAddToLog.addEventListener('click', () => {
+    const m = computeMetrics();
+    const hasData = ballPts.length > 0 || m.speedKmh !== null || (tStart !== null && tEnd !== null);
+    if (!hasData) {
+      toast('추가할 분석 결과가 없어요. 먼저 영상에서 공 궤적을 찍어 주세요.');
+      return;
+    }
+    const g = getActiveGame(true);
+    const idx = clamp(Number(logAddFrame.value || '1') - 1, 0, 9);
+    const aim = boardAtFeet(ballPts, 15);
+    const wasFilled = frameIsFilled(g.frames[idx]);
+    const row = g.frames[idx];
+    row.stance = String(logAddStance.value || '').trim().slice(0, 30);
+    row.aim = aim !== null ? fmtBoardNum(aim) : '';
+    row.bp = m.bp ? fmtBoardNum(m.bp.board) : '';
+    row.bpFt = m.bp ? fmtBoardNum(m.bp.feet) : '';
+    row.speed = m.speedKmh !== null ? m.speedKmh.toFixed(1) : '';
+    row.result = logAddResValue;
+    row.ball = ballName.value.trim().slice(0, 60);
+    row.memo = shotMemo.value.trim().slice(0, 120);
+    saveGame(g);
+    const bits = [];
+    if (row.aim) bits.push('에이밍 ' + row.aim);
+    if (row.bp) bits.push('BP ' + row.bp);
+    if (row.speed) bits.push(row.speed + ' km/h');
+    if (row.result) bits.push(row.result === 'X' ? '스트라이크' : row.result === '/' ? '스페어' : '오픈');
+    toast((idx + 1) + 'F에 ' + (wasFilled ? '덮어썼어요' : '기록했어요') + (bits.length ? ' · ' + bits.join(' · ') : ''));
+    logAddStance.value = '';
+    setLogAddResult('');
+    syncLogAddFrameSelect(true);
+    if (view === 'gamelog') renderGameLog();
+    else { updateGameSummaryUI(g); updateGameOptionLabel(); }
   });
 
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawLane);
@@ -3022,6 +4061,9 @@
   updatePatternSummary();
   updateMetricsUI();
   renderHistory();
+  activeGame = loadGame(getActiveGameId());
+  syncLogAddFrameSelect(true);
+  renderGameLog();
   sizeCamCanvas();
   startCamera();
   startCamLoop();
