@@ -432,6 +432,7 @@
     border-radius: 14px;
     overflow: hidden;
     touch-action: none;
+    container-type: inline-size;
   }
   .stage-wrap canvas {
     display: block;
@@ -868,23 +869,23 @@
     pointer-events: none;
   }
   .stage-hud input { pointer-events: auto; }
-  .hud-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 5px; min-width: 0; }
-  .hud-slashes { color: var(--hud-lime); font-weight: 900; font-size: 11px; letter-spacing: -1px; }
+  .hud-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 4px; min-width: 0; }
+  .hud-slashes { color: var(--hud-lime); font-weight: 900; font-size: 10px; letter-spacing: -1px; }
   .hud-name {
     appearance: none; -webkit-appearance: none;
     border: 0; border-bottom: 1px dashed rgb(255 255 255 / .28);
     background: transparent; color: #fff;
-    font: inherit; font-weight: 800; font-size: 13.5px; letter-spacing: .02em;
+    font: inherit; font-weight: 800; font-size: 12.5px; letter-spacing: .02em;
     padding: 1px 2px; margin: 0;
-    width: 88px; max-width: 46%; min-width: 66px; min-height: 0; flex: 0 1 auto;
+    width: 84px; max-width: 46%; min-width: 60px; min-height: 0; flex: 0 1 auto;
     border-radius: 4px; outline: none; text-transform: uppercase;
   }
   .hud-name::placeholder { color: rgb(255 255 255 / .72); opacity: 1; }
   .hud-name:focus { border-bottom-color: var(--hud-lime); background: rgb(182 255 46 / .10); }
-  .hud-pattern { flex: 1 1 36px; min-width: 0; font-size: 10px; font-weight: 600; color: rgb(255 255 255 / .70); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
-  .hud-throw { margin-left: auto; font-size: 10.5px; font-weight: 800; color: #fff; background: rgb(255 255 255 / .13); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
-  .hud-kv { display: inline-flex; align-items: baseline; gap: 3px; font-size: 8.5px; font-weight: 700; letter-spacing: .06em; color: rgb(255 255 255 / .60); white-space: nowrap; }
-  .hud-kv b { font-size: 13px; font-weight: 800; color: #fff; }
+  .hud-pattern { flex: 1 1 24px; min-width: 0; font-size: 9.5px; font-weight: 600; color: rgb(255 255 255 / .70); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+  .hud-throw { font-size: 9.5px; font-weight: 800; color: #fff; background: rgb(255 255 255 / .13); padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
+  .hud-kv { display: inline-flex; align-items: baseline; gap: 2px; font-size: 8px; font-weight: 700; letter-spacing: .05em; color: rgb(255 255 255 / .60); white-space: nowrap; }
+  .hud-kv b { font-size: 12px; font-weight: 800; color: #fff; }
   .hud-kv b.lime { color: var(--hud-lime); }
   .hud-frames { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; }
   .hud-fc { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0 2px; background: rgb(255 255 255 / .065); border-radius: 5px; line-height: 1; }
@@ -898,23 +899,23 @@
   .hud-card b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -.02em; color: #fff; line-height: 1.05; white-space: nowrap; }
   .hud-card span { display: block; margin-top: 2px; font-size: 8px; font-weight: 800; letter-spacing: .07em; color: var(--hud-lime); white-space: nowrap; }
   .hud-card i { font-style: normal; font-weight: 600; letter-spacing: 0; color: rgb(255 255 255 / .55); font-size: 7.5px; }
-  @media (min-width: 700px) {
+  @container (min-width: 430px) {
     .stage-hud { top: 12px; left: 12px; right: 12px; gap: 8px; padding: 10px 12px 11px; border-radius: 16px; }
-    .hud-slashes { font-size: 14px; }
-    .hud-top { gap: 4px 7px; }
-    .hud-name { font-size: 17px; width: 150px; }
-    .hud-pattern { flex: 1 1 60px; font-size: 12.5px; max-width: 190px; }
-    .hud-throw { font-size: 13px; padding: 3px 8px; }
-    .hud-kv { font-size: 10.5px; } .hud-kv b { font-size: 19px; }
+    .hud-slashes { font-size: 13px; }
+    .hud-top { gap: 4px 6px; }
+    .hud-name { font-size: 15.5px; width: 112px; }
+    .hud-pattern { flex: 1 1 40px; font-size: 11.5px; max-width: 170px; }
+    .hud-throw { margin-left: auto; font-size: 12px; padding: 3px 7px; border-radius: 6px; }
+    .hud-kv { font-size: 9.5px; gap: 3px; } .hud-kv b { font-size: 16px; }
     .hud-frames { gap: 3px; }
     .hud-fc { border-radius: 7px; padding: 4px 0 4px; }
     .hud-fc .n { font-size: 9.5px; }
-    .hud-fc .m { height: 18px; font-size: 16px; }
-    .hud-fc .s { height: 12px; font-size: 9.5px; }
+    .hud-fc .m { height: 17px; font-size: 15px; }
+    .hud-fc .s { height: 11px; font-size: 9.5px; }
     .hud-cards { gap: 6px; }
-    .hud-card { padding: 7px 4px 7px; border-radius: 9px; }
-    .hud-card b { font-size: 27px; }
-    .hud-card span { font-size: 10px; } .hud-card i { font-size: 9px; }
+    .hud-card { padding: 6px 4px 6px; border-radius: 9px; }
+    .hud-card b { font-size: 22px; }
+    .hud-card span { font-size: 9.5px; } .hud-card i { font-size: 8.5px; }
   }
   .stage-hud.compact .hud-frames, .stage-hud.compact .hud-cards { display: none; }
 
@@ -4697,7 +4698,7 @@
   }
 
   function hudActiveFrameIndex() {
-    if (logAddFrame && logAddFrame.options && logAddFrame.options.length === 10) {
+    if (view === 'analyze' && logAddFrame && logAddFrame.options && logAddFrame.options.length === 10) {
       const v = Number(logAddFrame.value);
       if (v >= 1 && v <= 10) return v - 1;
     }
@@ -5207,6 +5208,7 @@
       strokeTrail(ctx, pts, { scale: 1.7, glow: showGlow, plainColor: '#FACC15' });
       ctx.save();
       sorted.forEach((p, i) => {
+        if (i === sorted.length - 1) return; // keep the glowing head dot visible
         const pt = pts[i];
         const isBP = bp && bp === p;
         ctx.beginPath();
