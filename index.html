@@ -868,7 +868,7 @@
     pointer-events: none;
   }
   .stage-hud input { pointer-events: auto; }
-  .hud-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; min-width: 0; }
+  .hud-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 5px; min-width: 0; }
   .hud-slashes { color: var(--hud-lime); font-weight: 900; font-size: 11px; letter-spacing: -1px; }
   .hud-name {
     appearance: none; -webkit-appearance: none;
@@ -876,16 +876,15 @@
     background: transparent; color: #fff;
     font: inherit; font-weight: 800; font-size: 13.5px; letter-spacing: .02em;
     padding: 1px 2px; margin: 0;
-    width: 104px; max-width: 46%; min-width: 72px; min-height: 0;
+    width: 88px; max-width: 46%; min-width: 66px; min-height: 0; flex: 0 1 auto;
     border-radius: 4px; outline: none; text-transform: uppercase;
   }
   .hud-name::placeholder { color: rgb(255 255 255 / .72); opacity: 1; }
   .hud-name:focus { border-bottom-color: var(--hud-lime); background: rgb(182 255 46 / .10); }
-  .hud-pattern { font-size: 10px; font-weight: 600; color: rgb(255 255 255 / .70); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
-  .hud-throw { font-size: 10.5px; font-weight: 800; color: #fff; background: rgb(255 255 255 / .13); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
-  .hud-spacer { flex: 1 1 auto; }
+  .hud-pattern { flex: 1 1 36px; min-width: 0; font-size: 10px; font-weight: 600; color: rgb(255 255 255 / .70); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+  .hud-throw { margin-left: auto; font-size: 10.5px; font-weight: 800; color: #fff; background: rgb(255 255 255 / .13); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
   .hud-kv { display: inline-flex; align-items: baseline; gap: 3px; font-size: 8.5px; font-weight: 700; letter-spacing: .06em; color: rgb(255 255 255 / .60); white-space: nowrap; }
-  .hud-kv b { font-size: 14px; font-weight: 800; color: #fff; }
+  .hud-kv b { font-size: 13px; font-weight: 800; color: #fff; }
   .hud-kv b.lime { color: var(--hud-lime); }
   .hud-frames { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; }
   .hud-fc { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0 2px; background: rgb(255 255 255 / .065); border-radius: 5px; line-height: 1; }
@@ -902,8 +901,9 @@
   @media (min-width: 700px) {
     .stage-hud { top: 12px; left: 12px; right: 12px; gap: 8px; padding: 10px 12px 11px; border-radius: 16px; }
     .hud-slashes { font-size: 14px; }
+    .hud-top { gap: 4px 7px; }
     .hud-name { font-size: 17px; width: 150px; }
-    .hud-pattern { font-size: 12.5px; max-width: 190px; }
+    .hud-pattern { flex: 1 1 60px; font-size: 12.5px; max-width: 190px; }
     .hud-throw { font-size: 13px; padding: 3px 8px; }
     .hud-kv { font-size: 10.5px; } .hud-kv b { font-size: 19px; }
     .hud-frames { gap: 3px; }
@@ -1086,7 +1086,6 @@
             <span class="hud-slashes" aria-hidden="true">///</span>
             <input type="text" class="hud-name" id="hudName" maxlength="18" placeholder="MY BOWLING" aria-label="선수명" autocomplete="off" spellcheck="false">
             <span class="hud-pattern" id="hudPattern"></span>
-            <span class="hud-spacer"></span>
             <span class="hud-throw" id="hudThrow">THROW 1</span>
             <span class="hud-kv">SCORE<b id="hudScore">—</b></span>
             <span class="hud-kv">MAX<b class="lime" id="hudMax">300</b></span>
@@ -4569,50 +4568,51 @@
     return [];
   }
 
-  // Standard 10-pin cumulative score; stops honestly at the first frame whose bonus pins are unknown.
+  // Standard 10-pin scoring per frame; cumulative total stops honestly at the first frame whose bonus is unknown.
   function scoreThrowRows(th) {
-    const flat = [];
-    const starts = [];
+    const scores = new Array(10).fill(null);
     for (let i = 0; i < 10; i++) {
-      starts.push(flat.length);
-      (th[i] || []).forEach(v => flat.push(v));
-    }
-    let total = 0;
-    const cum = new Array(10).fill(null);
-    let determined = 0;
-    for (let i = 0; i < 10; i++) {
-      const t = th[i], base = starts[i];
-      if (!t || t.length === 0 || t[0] === null) break;
-      let s;
+      const t = th[i];
+      if (!t || t.length === 0 || t[0] === null) continue;
+      let s = null;
       if (i < 9) {
         if (t[0] === 10) {
-          const a = flat[base + 1], b = flat[base + 2];
-          if (a === null || a === undefined || b === null || b === undefined) break;
-          s = 10 + a + b;
+          const n1 = th[i + 1];
+          if (n1 && n1.length > 0 && n1[0] !== null) {
+            if (n1.length >= 2) {
+              if (n1[1] !== null) s = 10 + n1[0] + n1[1];
+            } else {
+              const n2 = th[i + 2];
+              if (n2 && n2.length > 0 && n2[0] !== null) s = 10 + n1[0] + n2[0];
+            }
+          }
         } else {
-          if (t.length < 2 || t[1] === null) break;
+          if (t.length < 2 || t[1] === null) continue;
           if (t[0] + t[1] === 10) {
-            const a = flat[base + 2];
-            if (a === null || a === undefined) break;
-            s = 10 + a;
+            const n1 = th[i + 1];
+            if (n1 && n1.length > 0 && n1[0] !== null) s = 10 + n1[0];
           } else {
             s = t[0] + t[1];
           }
         }
       } else {
         if (t[0] === 10) {
-          if (t.length < 3 || t[1] === null || t[2] === null) break;
-          s = 10 + t[1] + t[2];
+          if (t.length >= 3 && t[1] !== null && t[2] !== null) s = 10 + t[1] + t[2];
         } else if (t.length >= 2 && t[1] !== null && t[0] + t[1] === 10) {
-          if (t.length < 3 || t[2] === null) break;
-          s = 10 + t[2];
+          if (t.length >= 3 && t[2] !== null) s = 10 + t[2];
         } else if (t.length >= 2 && t[1] !== null) {
           s = t[0] + t[1];
         } else {
           s = t[0];
         }
       }
-      total += s;
+      scores[i] = s;
+    }
+    const cum = new Array(10).fill(null);
+    let total = 0, determined = 0;
+    for (let i = 0; i < 10; i++) {
+      if (scores[i] === null) break;
+      total += scores[i];
       cum[i] = total;
       determined++;
     }
