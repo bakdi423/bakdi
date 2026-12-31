@@ -5033,7 +5033,7 @@
     const top = opts.top != null ? opts.top : 16;
     const mx = Math.round(W * 0.020);
     const hw = W - mx * 2;
-    const u = hw / 1228;
+    const u = opts.u || (hw / 1228);
     const padX = 20 * u;
     const ix = mx + padX, iw = hw - padX * 2;
     const topRowH = 40 * u;
@@ -5177,21 +5177,29 @@
 
   function saveHudSnapshot() {
     const hd = hudData();
-    const W = 1280, H = 720;
+    const ready = videoLoaded && videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0;
+    // Portrait phone video -> 9:16 share card; otherwise 1280x720 landscape
+    const portrait = ready && videoEl.videoHeight > videoEl.videoWidth * 1.05;
+    let W = 1280, H = 720, hudU = 1.0;
+    if (portrait) { W = 720; H = Math.round(720 * videoEl.videoHeight / Math.max(1, videoEl.videoWidth)); hudU = 0.82; }
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
-    const ready = videoLoaded && videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0;
     let content = null;
     if (ready) {
       ctx.fillStyle = '#0b1416';
       ctx.fillRect(0, 0, W, H);
       const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
-      const sc = Math.min(W / vw, H / vh);
-      const dw = vw * sc, dh = vh * sc;
-      const dx = (W - dw) / 2, dy = (H - dh) / 2;
-      try { ctx.drawImage(videoEl, dx, dy, dw, dh); } catch (_) {}
-      content = { dx, dy, dw, dh };
+      if (portrait) {
+        try { ctx.drawImage(videoEl, 0, 0, W, H); } catch (_) {}
+        content = { dx: 0, dy: 0, dw: W, dh: H };
+      } else {
+        const sc = Math.min(W / vw, H / vh);
+        const dw = vw * sc, dh = vh * sc;
+        const dx = (W - dw) / 2, dy = (H - dh) / 2;
+        try { ctx.drawImage(videoEl, dx, dy, dw, dh); } catch (_) {}
+        content = { dx, dy, dw, dh };
+      }
     } else {
       drawSyntheticLaneBg(ctx, W, H);
     }
@@ -5222,17 +5230,17 @@
       ctx.restore();
     }
 
-    drawHudOnCanvas(ctx, W, { top: 18, data: hd });
+    drawHudOnCanvas(ctx, W, { top: portrait ? 16 : 18, data: hd, u: hudU });
 
     // Subtle watermark
     ctx.save();
-    ctx.font = '700 22px Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+    ctx.font = '700 ' + (portrait ? 20 : 22) + 'px Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
     ctx.shadowColor = 'rgba(0,0,0,0.65)';
     ctx.shadowBlur = 6;
     ctx.fillStyle = 'rgba(255,255,255,0.72)';
-    ctx.fillText('🎳 마이볼링 Live', W - 26, H - 18);
+    ctx.fillText('🎳 마이볼링 Live', W - (portrait ? 16 : 26), H - (portrait ? 14 : 18));
     ctx.restore();
 
     const dateStr = localDateStr();
